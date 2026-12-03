@@ -1,16 +1,9 @@
-# Your company context
+# Company context — Nexova Solutions
 
-**Replace this file** with the CONTEXT for your assigned company:
+This project's company is **Nexova Solutions** (HR consulting and talent acquisition, Valencia, Spain + Miami, US).
 
-- **Brasaland** — `CONTEXT-brasaland-briefing.md` (grilled food restaurant chain, Colombia + Florida)
-- **TrackFlow** — `CONTEXT-trackflow-briefing.md` (last-mile delivery and warehouse, Mexico + Spain)
-- **Nexova** — `CONTEXT-nexova-briefing.md` (HR consulting and talent acquisition, Chile + Argentina)
-- **HealthCore** — `CONTEXT-healthcore-briefing.md` (outpatient healthcare clinic network, US + UK)
+The full company briefing lives in [`BRIEFING.md`](./BRIEFING.md). That file is the single source of truth for company facts, departments, people and constraints. Do not duplicate it here.
 
-Your instructor or milestone materials will point you to the correct CONTEXT file. Copy its contents here so that all project work and AI assistance use the same domain data, field names, and constraints.
-
----
-
-_Until you add your context, keep this placeholder so the repo structure is clear._
+The working context for coding agents (business, technical and progress) lives in [`memory-bank/`](./memory-bank/). Agent instructions are in [`AGENTS.md`](./AGENTS.md).
 
 _Estas instrucciones también están disponibles en [español](./CONTEXT.es.md)._
