@@ -12,4 +12,14 @@ Organiza `uis/` por **distintas áreas de la compañía** — cada subcarpeta ag
 - **Propósito principal**: centralizar en un único lugar todas las aplicaciones frontend que dan soporte a los casos de uso de la compañía.
 - **Recomendación**: documenta en este archivo (o en sub-READMEs) las aplicaciones que vayas añadiendo, su objetivo, tecnología usada y cómo ejecutarlas.
 
+## Aplicaciones en este monorepo (Nexova Solutions)
+
+| Carpeta | Estado | Objetivo | Tecnología | Docs |
+| --- | --- | --- | --- | --- |
+| `website/` | Existe | Web corporativa pública (inicio en `/`) | HTML estático, Tailwind CDN, JS sin framework | [README](./website/README.md) |
+| `backoffice/` | Aún no creada | App interna de la empresa, con layout propio separado de la web pública, vista de entrada en `/` | Se decidirá al crearla | — |
+| `talent-pipeline-tracker/` | Existe | Herramienta de pipeline de candidatos para los consultores de Selección de Talento, sobre la API Talent Tracker de 4Geeks | Next.js, React, TypeScript, Tailwind | [README](./talent-pipeline-tracker/README.md) |
+
+Las nuevas funcionalidades internas van en `backoffice/` cuando exista. No crees otra web pública ni una segunda app interna junto a estas.
+
 > _These instructions are also available in [English](./README.md)._

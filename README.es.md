@@ -51,10 +51,11 @@ Estás construyendo **una sola empresa** a lo largo de muchos hitos y proyectos.
 
 ## Estado actual de la plantilla
 
-> 💡 Actualmente el repositorio ofrece solo una **estructura base de carpetas y documentación**. Todavía no incluye aplicaciones ejecutables ni scripts globales en la raíz.
+> 💡 Este fork es el proyecto de la empresa **Nexova Solutions**.
 >
-> - `CONTEXT.md` es un placeholder y debe sustituirse por el contexto de la empresa asignada.
-> - No existe todavía un `AGENTS.md` en la raíz.
+> - El briefing de la empresa está en [`BRIEFING.md`](./BRIEFING.md). `CONTEXT.md` apunta a él.
+> - Los agentes de código siguen [`AGENTS.md`](./AGENTS.md), leen el contexto de [`memory-bank/`](./memory-bank/) y usan las reglas y skills de `.agents/`.
+> - Aplicaciones hasta ahora: la web pública en `uis/website/` y el Talent Pipeline Tracker en `uis/talent-pipeline-tracker/`. Estado actual y próximos pasos: [`memory-bank/progress.md`](./memory-bank/progress.md).
 > - Existe metadata del paquete compartido en `packages/shared/package.json` (`@repo/shared-types`), pero aún no hay runner de workspace en raíz.
 
 ---

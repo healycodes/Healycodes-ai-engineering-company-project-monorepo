@@ -12,4 +12,14 @@ Organize `uis/` by **different concerns** — each subfolder covers a distinct a
 - **Main purpose**: to centralize in a single place all frontend applications that support the company's use cases.
 - **Recommendation**: document in this file (or in sub-READMEs) the applications you add, their objective, the technology used, and how to run them.
 
+## Applications in this monorepo (Nexova Solutions)
+
+| Folder | Status | Objective | Tech | Docs |
+| --- | --- | --- | --- | --- |
+| `website/` | Exists | Public corporate website (home on `/`) | Static HTML, Tailwind CDN, vanilla JS | [README](./website/README.md) |
+| `backoffice/` | Not created yet | Internal company app, separate layout from the public site, entry view on `/` | To be decided when created | — |
+| `talent-pipeline-tracker/` | Exists | Candidate pipeline tool for the Talent Selection consultants, built on the 4Geeks Talent Tracker API | Next.js, React, TypeScript, Tailwind | [README](./talent-pipeline-tracker/README.md) |
+
+New internal features go into `backoffice/` once it exists. Do not create another public site or a second internal app next to these.
+
 > _Estas instrucciones también están disponibles en [español](./README.es.md)._
