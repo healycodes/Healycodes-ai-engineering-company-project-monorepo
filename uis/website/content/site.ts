@@ -198,3 +198,19 @@ export const contactOptions = {
     { value: "general", label: "General Contact / Inquiry" },
   ],
 };
+
+/** Copy for the error boundary (app/error.tsx) and the 404 page (app/not-found.tsx). */
+export const errorPages = {
+  error: {
+    title: "Something went wrong",
+    body: "This page couldn’t load properly. Please try again, or go back to the home page. If the problem continues, reach our team through the contact form.",
+    retryLabel: "Try again",
+    homeLabel: "Back to home",
+    contactLabel: "Contact us",
+  },
+  notFound: {
+    title: "Page not found",
+    body: "The page you’re looking for doesn’t exist or has moved.",
+    homeLabel: "Back to home",
+  },
+};

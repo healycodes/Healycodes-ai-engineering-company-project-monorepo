@@ -37,28 +37,42 @@ const FIELD_LABELS: Record<string, string> = {
   content: "Note",
 };
 
+/** Human-readable message for each HTTP status. Never shows raw codes or server internals. */
+function messageForStatus(status: number): string {
+  if (status === 404) return "Candidate not found. It may have been removed.";
+  if (status === 401 || status === 403) return "You don’t have permission to do this. Contact support if you think this is a mistake.";
+  if (status === 409) return "This record was changed by someone else. Reload the page and try again.";
+  if (status === 429) return "Too many requests right now. Wait a moment and try again.";
+  if (status >= 500) return "The talent pipeline service is having trouble right now. Please try again in a few minutes.";
+  return "The request couldn’t be completed. Check the details and try again.";
+}
+
 async function toApiError(res: Response): Promise<ApiError> {
-  let message = `Request failed (${res.status})`;
-  try {
-    const body: unknown = await res.json();
+  let message = messageForStatus(res.status);
+  // Only 4xx bodies describe a problem the user can fix. 5xx bodies may contain
+  // internal details (stack traces, SQL, paths), so they are never shown.
+  if (res.status >= 400 && res.status < 500 && res.status !== 404) {
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      // Body was not JSON. Keep the friendly status message.
+    }
     if (body && typeof body === "object") {
       if ("detail" in body && Array.isArray((body as ApiValidationError).detail)) {
         message = (body as ApiValidationError).detail
           .map((d) => {
-            const field = String(d.loc[d.loc.length - 1]);
-            return `${FIELD_LABELS[field] ?? field}: ${d.msg}`;
+            const field = String(d?.loc?.[d.loc.length - 1] ?? "");
+            return `${FIELD_LABELS[field] ?? "A field"}: ${d?.msg ?? "is not valid"}`;
           })
           .join(" · ");
-      } else if ("error" in body && typeof body.error === "string") {
+      } else if ("error" in body && typeof body.error === "string" && body.error.trim()) {
         message = body.error;
-      } else if ("detail" in body && typeof body.detail === "string") {
+      } else if ("detail" in body && typeof body.detail === "string" && body.detail.trim()) {
         message = body.detail;
       }
     }
-  } catch {
-    // body was not JSON — keep the generic message
   }
-  if (res.status === 404) message = "Candidate not found. It may have been removed.";
   return new ApiError(message, res.status);
 }
 
@@ -78,11 +92,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  // Scoped to the parse only: a malformed body must not surface "Unexpected token…".
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(
+      "The service sent a response we couldn’t read. Please try again.",
+      res.status,
+    );
+  }
 }
 
+/** Message safe to show users. Only ApiError messages are written for people. */
 export function errorMessage(err: unknown): string {
-  if (err instanceof Error) return err.message;
+  if (err instanceof ApiError) return err.message;
   return "Something went wrong. Please try again.";
 }
 
@@ -137,7 +160,7 @@ export async function getNotes(candidateId: string): Promise<Note[]> {
   const res = await request<NotesResponse>(
     `/records/${encodeURIComponent(candidateId)}/notes`,
   );
-  return res.data;
+  return res?.data ?? [];
 }
 
 export async function createNote(

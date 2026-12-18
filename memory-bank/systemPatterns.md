@@ -1,6 +1,6 @@
 # System Patterns
 
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 
 How the system is organised: where each kind of code lives in the monorepo and the architecture patterns we have agreed on. The rule that enforces this is [`.agents/rules/monorepo-structure.md`](../.agents/rules/monorepo-structure.md).
 
@@ -64,3 +64,13 @@ Decision guide: has screens → `uis/`. Exposes an API or runs in the background
 - Domain types and business rules are written once in `packages/shared` and imported as `@repo/shared-types`, never copied into an app. Each app sets `transpilePackages` and `turbopack.root` (the repo root) in `next.config.ts` to compile it.
 - The backoffice reads data through `uis/backoffice/lib/data.ts` only, so swapping the synthetic sample data for calls to the planned `services/api` touches one file.
 - Every score or ranking on screen shows its reasons (`explainCandidateScore`) and says the consultant decides.
+
+## Error handling pattern (all apps and scripts)
+
+- Every async operation on screen has three states: loading, success and error. `finally` clears loading flags.
+- Users only see readable messages. API clients map HTTP statuses to plain-language text and never forward 5xx bodies, tracebacks or JSON parse errors.
+- Every error state offers a way forward: retry, a link home, and a contact-support hint.
+- Each app has `app/error.tsx` (uses `retry()`, the Next.js 16.3 prop) and `app/not-found.tsx`.
+- `try`/`catch` and `try`/`except` wrap the specific risky call, not a whole function.
+- Python scripts validate input first, print errors to stderr and exit with `sys.exit(1)` on failure.
+- When the planned FastAPI service is built, its routes return structured JSON errors with correct status codes (400, 404, 422, 500) and no tracebacks or secrets.
