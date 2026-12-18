@@ -28,7 +28,8 @@ Never create a parallel application tree (a root `frontend/`, `backend/`, `src/`
 | Path | What goes here |
 | --- | --- |
 | `uis/website/` | Public corporate website (home route `/`, brand and copy aligned with `BRIEFING.md`) |
-| `uis/backoffice/` | Internal company app, own layout separate from the public site, entry view on `/` (not created yet) |
+| `uis/backoffice/` | Internal company app, own layout separate from the public site, entry view on `/` |
+| `packages/shared/` | Domain types and business logic shared by the apps (`@repo/shared-types`) |
 | `services/` | Backend APIs and workers. One FastAPI app, planned at `services/api/` (not created yet) |
 | `agents/`, `skills/`, `mcps/` | Product AI code for Nexova. Not the same as `.agents/` |
 
