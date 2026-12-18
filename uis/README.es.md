@@ -16,10 +16,10 @@ Organiza `uis/` por **distintas áreas de la compañía** — cada subcarpeta ag
 
 | Carpeta | Estado | Objetivo | Tecnología | Docs |
 | --- | --- | --- | --- | --- |
-| `website/` | Existe | Web corporativa pública (inicio en `/`) | HTML estático, Tailwind CDN, JS sin framework | [README](./website/README.md) |
-| `backoffice/` | Aún no creada | App interna de la empresa, con layout propio separado de la web pública, vista de entrada en `/` | Se decidirá al crearla | — |
+| `website/` | Existe | Web corporativa pública (inicio en `/`) construida con componentes React reutilizables | Next.js, React, TypeScript, Tailwind | [README](./website/README.md) |
+| `backoffice/` | Existe | App interna de la empresa con layout propio (barra lateral), vista de entrada en `/`. Primera área: Selección de Talento, que muestra en pantalla la lógica de dominio del Milestone 2 | Next.js, React, TypeScript, Tailwind | [README](./backoffice/README.md) |
 | `talent-pipeline-tracker/` | Existe | Herramienta de pipeline de candidatos para los consultores de Selección de Talento, sobre la API Talent Tracker de 4Geeks | Next.js, React, TypeScript, Tailwind | [README](./talent-pipeline-tracker/README.md) |
 
-Las nuevas funcionalidades internas van en `backoffice/` cuando exista. No crees otra web pública ni una segunda app interna junto a estas.
+Las nuevas funcionalidades internas van en `backoffice/`. Los tipos y la lógica de dominio compartidos por estas apps están en [`packages/shared`](../packages/shared/README.md). No crees otra web pública ni una segunda app interna junto a estas.
 
 > _These instructions are also available in [English](./README.md)._

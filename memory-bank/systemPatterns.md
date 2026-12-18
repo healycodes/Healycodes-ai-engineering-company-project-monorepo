@@ -1,6 +1,6 @@
 # System Patterns
 
-Last updated: 2026-12-03
+Last updated: 2026-12-16
 
 How the system is organised: where each kind of code lives in the monorepo and the architecture patterns we have agreed on. The rule that enforces this is [`.agents/rules/monorepo-structure.md`](../.agents/rules/monorepo-structure.md).
 
@@ -12,8 +12,8 @@ Everything for Nexova lives in this repository, in the folders the template alre
 
 | Path | What goes here | Status |
 | --- | --- | --- |
-| `uis/website/` | Public corporate website. Home route `/`, brand and copy aligned with `BRIEFING.md` | Exists (static HTML) |
-| `uis/backoffice/` | Internal company app: own layout, separate from the public site, entry view on `/`. Home for internal features (selection, training, support, HR, sales and executive screens) | Not created yet (planned) |
+| `uis/website/` | Public corporate website. Home route `/`, brand and copy aligned with `BRIEFING.md` | Exists (Next.js) |
+| `uis/backoffice/` | Internal company app: own layout, separate from the public site, entry view on `/`. Home for internal features (selection, training, support, HR, sales and executive screens) | Exists (Next.js). Talent Selection area: dashboard, candidates, vacancy matching, data checks |
 | `uis/talent-pipeline-tracker/` | Existing candidate pipeline tool for selection consultants | Exists (Next.js) |
 | `services/` | Backend APIs and workers. One centralised FastAPI app, planned at `services/api/` | Not created yet (planned) |
 
@@ -26,7 +26,7 @@ Other folders, by responsibility:
 | `mcps/` | MCP servers that give agents access to company systems |
 | `data/raw/`, `data/pipelines/`, `data/process/`, `data/eval/` | Source data, ETL jobs, processed outputs, evaluation sets. Flow: raw → pipelines → process → consumed by services, UIs and agents |
 | `workflows/` | n8n and other automation flows |
-| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types` |
+| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types`: the domain models and Milestone 2 business logic (filters, sorting, search, scoring, validation) used by `uis/website` and `uis/backoffice` |
 | `shared/` | Schemas, templates and static assets that are not a package |
 | `docs/` | Cross-cutting architecture docs and decisions |
 | `infra/`, `scripts/`, `internal/` | Deployment config, one-off scripts, internal developer tools |
@@ -56,3 +56,11 @@ Decision guide: has screens → `uis/`. Exposes an API or runs in the background
 - AI output is advisory: a consultant confirms any decision that affects a candidate or a client.
 - Retrieval (RAG) runs over the candidate database for Talent Selection and over the knowledge base for Support.
 - Quality is measured with evaluation sets in `data/eval/` before a feature is called done.
+
+## Frontend pattern (website and backoffice)
+
+- Both apps are Next.js App Router projects with the same pinned versions as the tracker. Pages are server components; only interactive pieces (menus, dialogs, forms, filters) are client components.
+- Copy and facts for the website live in one typed file, `uis/website/content/site.ts`. Components only render it.
+- Domain types and business rules are written once in `packages/shared` and imported as `@repo/shared-types`, never copied into an app. Each app sets `transpilePackages` and `turbopack.root` (the repo root) in `next.config.ts` to compile it.
+- The backoffice reads data through `uis/backoffice/lib/data.ts` only, so swapping the synthetic sample data for calls to the planned `services/api` touches one file.
+- Every score or ranking on screen shows its reasons (`explainCandidateScore`) and says the consultant decides.

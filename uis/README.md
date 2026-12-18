@@ -16,10 +16,10 @@ Organize `uis/` by **different concerns** — each subfolder covers a distinct a
 
 | Folder | Status | Objective | Tech | Docs |
 | --- | --- | --- | --- | --- |
-| `website/` | Exists | Public corporate website (home on `/`) | Static HTML, Tailwind CDN, vanilla JS | [README](./website/README.md) |
-| `backoffice/` | Not created yet | Internal company app, separate layout from the public site, entry view on `/` | To be decided when created | — |
+| `website/` | Exists | Public corporate website (home on `/`) built from reusable React components | Next.js, React, TypeScript, Tailwind | [README](./website/README.md) |
+| `backoffice/` | Exists | Internal company app with its own sidebar layout, entry view on `/`. First area: Talent Selection, showing the Milestone 2 domain logic on screen | Next.js, React, TypeScript, Tailwind | [README](./backoffice/README.md) |
 | `talent-pipeline-tracker/` | Exists | Candidate pipeline tool for the Talent Selection consultants, built on the 4Geeks Talent Tracker API | Next.js, React, TypeScript, Tailwind | [README](./talent-pipeline-tracker/README.md) |
 
-New internal features go into `backoffice/` once it exists. Do not create another public site or a second internal app next to these.
+New internal features go into `backoffice/`. Domain types and logic shared by these apps live in [`packages/shared`](../packages/shared/README.md). Do not create another public site or a second internal app next to these.
 
 > _Estas instrucciones también están disponibles en [español](./README.es.md)._
