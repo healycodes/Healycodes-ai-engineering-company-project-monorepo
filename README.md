@@ -51,10 +51,11 @@ You are building **one company** across many milestones and projects. Each top-l
 
 ## Current status of the template
 
-> 💡 This repository currently provides a **base folder structure and documentation skeleton** only. It does not include runnable apps or global scripts yet.
+> 💡 This fork is the **Nexova Solutions** company project.
 >
-> - `CONTEXT.md` is a placeholder and must be replaced with your assigned company context.
-> - There is no root `AGENTS.md` yet.
+> - The company briefing is [`BRIEFING.md`](./BRIEFING.md). `CONTEXT.md` points to it.
+> - Coding agents follow [`AGENTS.md`](./AGENTS.md), read the context in [`memory-bank/`](./memory-bank/) and use the rules and skills in `.agents/`.
+> - Apps so far: the public website in `uis/website/` and the Talent Pipeline Tracker in `uis/talent-pipeline-tracker/`. Current state and next steps: [`memory-bank/progress.md`](./memory-bank/progress.md).
 > - Shared package metadata exists in `packages/shared/package.json` (`@repo/shared-types`), but no workspace runner is configured at root.
 
 ---
