@@ -102,13 +102,13 @@ export function NotesPanel() {
         ) : (
           <ul className="space-y-3">
             {[...state.data]
-              .sort((a, b) => b.created_at.localeCompare(a.created_at))
+              .sort((a, b) => (b?.created_at ?? "").localeCompare(a?.created_at ?? ""))
               .map((note) => (
                 <li
                   key={note.id}
                   className={`rounded-lg border border-slate-200 bg-slate-50 p-3 transition-opacity ${deletingId === note.id ? "opacity-50" : ""}`}
                 >
-                  <p className="whitespace-pre-wrap text-sm text-slate-800">{note.content}</p>
+                  <p className="whitespace-pre-wrap text-sm text-slate-800">{note?.content ?? ""}</p>
                   <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                     <time dateTime={note.created_at}>{formatDate(note.created_at, true)}</time>
                     <button

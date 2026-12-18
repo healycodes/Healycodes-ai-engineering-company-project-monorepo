@@ -53,7 +53,7 @@ export function CandidateProvider({ id, children }: { id: string; children: Reac
 
   const adjustNotesCount = useCallback(
     (delta: number) =>
-      setData((prev) => ({ ...prev, notes_count: Math.max(0, prev.notes_count + delta) })),
+      setData((prev) => ({ ...prev, notes_count: Math.max(0, (prev?.notes_count ?? 0) + delta) })),
     [setData],
   );
 

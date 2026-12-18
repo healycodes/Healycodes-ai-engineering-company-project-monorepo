@@ -397,8 +397,9 @@
         const mobileLinks = document.querySelectorAll('.mobile-link');
 
         // Toggle menu open/close
-        menuToggle.addEventListener('click', (e) => {
+        menuToggle?.addEventListener('click', (e) => {
             e.stopPropagation(); // Prevents instant closing on button click
+            if (!mobileMenu) return;
             const isHidden = mobileMenu.classList.contains('hidden');
             if (isHidden) {
                 openMobileMenu();
@@ -412,7 +413,7 @@
 
         // Click outside menu to close
         document.addEventListener('click', (e) => {
-            if (!mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !menuToggle.contains(e.target)) {
+            if (mobileMenu && !mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !menuToggle?.contains(e.target)) {
                 closeMobileMenu();
             }
         });
@@ -423,17 +424,17 @@
         });
 
         function openMobileMenu() {
-            mobileMenu.classList.remove('hidden');
-            line1.classList.add('rotate-45', 'translate-y-2');
-            line2.classList.add('opacity-0');
-            line3.classList.add('-rotate-45', '-translate-y-2');
+            mobileMenu?.classList.remove('hidden');
+            line1?.classList.add('rotate-45', 'translate-y-2');
+            line2?.classList.add('opacity-0');
+            line3?.classList.add('-rotate-45', '-translate-y-2');
         }
 
         function closeMobileMenu() {
-            mobileMenu.classList.add('hidden');
-            line1.classList.remove('rotate-45', 'translate-y-2');
-            line2.classList.remove('opacity-0');
-            line3.classList.remove('-rotate-45', '-translate-y-2');
+            mobileMenu?.classList.add('hidden');
+            line1?.classList.remove('rotate-45', 'translate-y-2');
+            line2?.classList.remove('opacity-0');
+            line3?.classList.remove('-rotate-45', '-translate-y-2');
         }
 
         // Service Modal Logic
@@ -468,16 +469,23 @@
                 <p class="text-slate-300 text-sm leading-relaxed mb-6 font-light">${data.desc}</p>
                 <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Key Highlights:</h4>
                 <ul class="space-y-2 text-xs text-slate-300">
-                    ${data.points.map(pt => `<li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-400"></i> ${pt}</li>`).join('')}
+                    ${(data.points ?? []).map(pt => `<li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-400"></i> ${pt}</li>`).join('')}
                 </ul>
             `;
 
-            document.getElementById('modal-content').innerHTML = contentHtml;
-            document.getElementById('service-modal').classList.remove('hidden');
+            const modalContent = document.getElementById('modal-content');
+            const modal = document.getElementById('service-modal');
+            // If the modal markup is missing, fall back to the contact page instead of failing silently.
+            if (!modalContent || !modal) {
+                window.location.href = 'application.html';
+                return;
+            }
+            modalContent.innerHTML = contentHtml;
+            modal.classList.remove('hidden');
         }
 
         function closeServiceModal() {
-            document.getElementById('service-modal').classList.add('hidden');
+            document.getElementById('service-modal')?.classList.add('hidden');
         }
     </script>
 </body>
