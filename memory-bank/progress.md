@@ -40,7 +40,6 @@ Branch `feature/error-handling-audit` (built on `feature/agent-memory-bank`): er
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
 - The backoffice has no authentication.
-- There is no backend yet (`services/api/` is planned), so the error handling audit covered only the frontends and scripts. When the FastAPI app is created, its routes need structured JSON error responses with no tracebacks.
 - The root `package-lock.json` is empty and has no matching `package.json`.
 - `ARCHITECTURE_PROPOSAL.md` uses `backend/` and `frontend/` in its example tree. These map to `uis/` and the planned `services/api/` (see `systemPatterns.md`).
 
