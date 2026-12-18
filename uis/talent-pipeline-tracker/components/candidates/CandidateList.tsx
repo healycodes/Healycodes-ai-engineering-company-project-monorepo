@@ -21,16 +21,19 @@ export function CandidateList() {
   }
   if (!result) return <Spinner label="Loading candidates…" />;
 
+  // Safe defaults in case the API omits a field.
+  const rows = result?.data ?? [];
+  const total = result?.total ?? rows.length;
   const page = filters.page ?? 1;
-  const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const backTo = queryString ? `?from=${encodeURIComponent(queryString)}` : "";
 
   return (
     <section aria-busy={loading} className="space-y-3">
       <div className="flex items-center justify-between text-sm text-slate-600">
         <p>
-          <strong className="text-slate-900">{result.total}</strong>{" "}
-          {result.total === 1 ? "candidate" : "candidates"}
+          <strong className="text-slate-900">{total}</strong>{" "}
+          {total === 1 ? "candidate" : "candidates"}
           {activeCount > 0 && " match your filters"}
         </p>
         {loading && (
@@ -41,7 +44,7 @@ export function CandidateList() {
         )}
       </div>
 
-      {result.data.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="card p-10 text-center text-sm text-slate-600">
           <p className="font-medium text-slate-900">No candidates found</p>
           <p className="mt-1">Try a different name or email, or clear the filters.</p>
@@ -65,7 +68,7 @@ export function CandidateList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {result.data.map((c) => (
+              {rows.map((c) => (
                 <tr key={c.id} className="group hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <Link
@@ -93,7 +96,7 @@ export function CandidateList() {
 
           {/* Cards on phones */}
           <ul className="divide-y divide-slate-100 md:hidden">
-            {result.data.map((c) => (
+            {rows.map((c) => (
               <li key={c.id}>
                 <Link href={`/candidates/${c.id}${backTo}`} className="block space-y-2 p-4 hover:bg-slate-50">
                   <div className="flex items-start justify-between gap-2">

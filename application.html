@@ -59,11 +59,19 @@
         </div>
 
         <!-- Submission Alert Banner -->
-        <div id="success-alert" class="hidden mb-8 p-6 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl text-emerald-300 text-sm flex items-center gap-4">
+        <div id="success-alert" role="status" class="hidden mb-8 p-6 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl text-emerald-300 text-sm flex items-center gap-4">
             <i class="fa-solid fa-circle-check text-2xl text-emerald-400"></i>
             <div>
                 <h4 class="font-bold text-white">Message Sent!</h4>
                 <p class="text-xs text-emerald-300 mt-1">Thank you for reaching out. Our team will review your message and reply via email shortly.</p>
+            </div>
+        </div>
+
+        <div id="form-error-alert" role="alert" class="hidden mb-8 p-6 bg-rose-950/60 border border-rose-500/40 rounded-2xl text-rose-300 text-sm flex items-center gap-4">
+            <i class="fa-solid fa-circle-exclamation text-2xl text-rose-400"></i>
+            <div>
+                <h4 class="font-bold text-white">We couldn't check your details</h4>
+                <p class="text-xs text-rose-300 mt-1">Please refresh the page and try again. If it keeps happening, <a href="index.html" class="underline">go back to the home page</a> and contact us another way.</p>
             </div>
         </div>
 

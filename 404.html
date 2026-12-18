@@ -1,0 +1,46 @@
+\<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found | Nexova Solutions</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased">
+    <main class="min-h-screen flex items-center justify-center px-6">
+        <div class="max-w-lg text-center space-y-5">
+            <h1 class="text-3xl font-heading font-bold text-white">Page not found</h1>
+            <p class="text-slate-400">The page you're looking for doesn't exist or has moved.</p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <a href="index.html" class="px-5 py-3 rounded-xl text-sm font-heading font-bold text-white bg-blue-600 hover:bg-blue-500">Back to home</a>
+                <a href="application.html" class="px-5 py-3 rounded-xl text-sm font-heading font-bold text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-800">Contact us</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
