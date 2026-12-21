@@ -15,7 +15,7 @@ Everything for Nexova lives in this repository, in the folders the template alre
 | `uis/website/` | Public corporate website. Home route `/`, brand and copy aligned with `BRIEFING.md` | Exists (Next.js) |
 | `uis/backoffice/` | Internal company app: own layout, separate from the public site, entry view on `/`. Home for internal features (selection, training, support, HR, sales and executive screens) | Exists (Next.js). Talent Selection area: dashboard, candidates, vacancy matching, data checks |
 | `uis/talent-pipeline-tracker/` | Existing candidate pipeline tool for selection consultants | Exists (Next.js) |
-| `services/` | Backend APIs and workers. One centralised FastAPI app, planned at `services/api/` | Not created yet (planned) |
+| `services/` | Backend APIs and workers. One centralised FastAPI app at `services/api/` | `services/api/` (incident analysis endpoints) |
 
 Other folders, by responsibility:
 
@@ -26,7 +26,7 @@ Other folders, by responsibility:
 | `mcps/` | MCP servers that give agents access to company systems |
 | `data/raw/`, `data/pipelines/`, `data/process/`, `data/eval/` | Source data, ETL jobs, processed outputs, evaluation sets. Flow: raw → pipelines → process → consumed by services, UIs and agents |
 | `workflows/` | n8n and other automation flows |
-| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types`: the domain models and Milestone 2 business logic (filters, sorting, search, scoring, validation) used by `uis/website` and `uis/backoffice` |
+| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types`: the domain models and Milestone 2 business logic (filters, sorting, search, scoring, validation) used by `uis/website` and `uis/backoffice`. `packages/incident-analyzer/` is the Python incident validation and metrics module shared by `scripts/analyze.py` and `services/api` |
 | `shared/` | Schemas, templates and static assets that are not a package |
 | `docs/` | Cross-cutting architecture docs and decisions |
 | `infra/`, `scripts/`, `internal/` | Deployment config, one-off scripts, internal developer tools |
@@ -48,7 +48,7 @@ Decision guide: has screens → `uis/`. Exposes an API or runs in the background
 - CORS lists exact frontend origins, never `*`. Secrets live only in backend environment variables, with a committed `.env.example`.
 - Build order: `auth`, `selection` and the health check first.
 
-**Path mapping:** the proposal's example tree uses `backend/` and `frontend/`. In this monorepo those map to `uis/` and the planned `services/api/`. Do not create `backend/` or `frontend/` folders.
+**Path mapping:** the proposal's example tree uses `backend/` and `frontend/`. In this monorepo those map to `uis/` and `services/api/`. Do not create `backend/` or `frontend/` folders.
 
 ## AI patterns
 

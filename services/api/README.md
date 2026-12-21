@@ -14,6 +14,8 @@ uv run uvicorn main:app --reload --port 8000
 
 Interactive docs: http://localhost:8000/docs
 
+Environment variables are listed in [`.env.example`](./.env.example).
+
 | Variable       | Default                                     | Purpose                         |
 | -------------- | ------------------------------------------- | ------------------------------- |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Frontends allowed to call the API |
@@ -24,7 +26,7 @@ Interactive docs: http://localhost:8000/docs
 | ------ | -------------------------------- | ----------------------------------------------------------- |
 | `POST` | `/api/incidents/analyze`         | Upload a CSV (`multipart/form-data`, field `file`). Returns the summary as JSON. |
 | `GET`  | `/api/incidents/results/export`  | Downloads the last analysis as `results.csv` (one metric per row). |
-| `GET`  | `/api/health`                    | Health check.                                               |
+| `GET`  | `/api/v1/system/health`          | Health check.                                               |
 
 ```bash
 curl -F "file=@../../scripts/incidents-nexova.csv" http://localhost:8000/api/incidents/analyze
@@ -42,6 +44,9 @@ curl -OJ http://localhost:8000/api/incidents/results/export
 | Export before any analysis             | 404    | `No analysis yet. Upload a file ...`        |
 
 ### Privacy
+
+The sample file `scripts/incidents-nexova.csv` is the synthetic test file provided with the 4Geeks BRIEFING. It contains no real customers.
+
 
 `customer_email` is checked (it must contain `@`) but is never returned, logged or exported. Invalid records are reported by `ticket_id` and row number only.
 

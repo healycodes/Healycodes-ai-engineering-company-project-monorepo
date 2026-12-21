@@ -31,6 +31,7 @@ app.add_middleware(
 app.include_router(incidents.router)
 
 
-@app.get("/api/health", tags=["health"])
+@app.get("/api/v1/system/health", tags=["system"])
+@app.get("/api/health", tags=["system"], include_in_schema=False)
 def health() -> dict:
     return {"status": "ok"}
