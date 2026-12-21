@@ -7,28 +7,43 @@ Run locally:
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import incidents
+from database import suppliers_table
+from routes import incidents, suppliers
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # The directory must never start empty in a demo: seed on first start.
+    if os.getenv("SEED_ON_STARTUP", "true").lower() == "true" and len(suppliers_table()) == 0:
+        from seed import seed
+
+        seed()
+    yield
+
 
 app = FastAPI(
     title="Nexova API",
     version="0.1.0",
     description="Backend services for the Nexova backoffice.",
+    lifespan=lifespan,
 )
 
 allowed_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in allowed_origins if o.strip()],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
 
 app.include_router(incidents.router)
+app.include_router(suppliers.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])
