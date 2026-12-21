@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/incident-file-analyzer`: the Incident File Analyzer for Customer Support (Roberto Díaz). A script in `scripts/analyze.py`, shared logic in `packages/incident-analyzer`, the first endpoints of `services/api`, and an `/incidents` page in the backoffice. Rules and expected numbers come from `incidents-analysis/nexova-BRIEFING.md`.
+Branch `feature/supplier-directory`: the Supplier Directory for Patricia Solís (HR), replacing her spreadsheet. FastAPI + TinyDB + Pydantic in `services/api`, a seeder (`uv run seed`) with the 15 BRIEFING suppliers, and a `/suppliers` page in the backoffice. Rules come from `supplier-directory/nexova-BRIEFING.md`.
 
 ## Done
 
@@ -20,6 +20,7 @@ Branch `feature/incident-file-analyzer`: the Incident File Analyzer for Customer
 | Milestone 2 domain models and business logic, moved from PR #1's root `src/` and tested | `packages/shared/` |
 | Talent Pipeline Tracker for selection consultants (list, filters, detail, notes, create, edit) | `uis/talent-pipeline-tracker/` |
 | Incident File Analyzer: CSV validation and metrics (100 rows → 96 valid, 4 invalid, average satisfaction 3.84), console script with CSV export, `POST /api/incidents/analyze` and `GET /api/incidents/results/export`, backoffice upload page. Customer emails never leave the analysis | `scripts/analyze.py`, `packages/incident-analyzer/`, `services/api/`, `uis/backoffice/app/incidents/` |
+| Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/suppliers/` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -29,7 +30,7 @@ Branch `feature/incident-file-analyzer`: the Incident File Analyzer for Customer
 
 ## Next steps
 
-1. Merge the Incident File Analyzer PR, then the Supplier Directory (TinyDB) branch.
+1. Merge the Supplier Directory PR. TinyDB is temporary: migrate suppliers to Postgres once the ORM project lands.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
 4. Build the first AI feature for Talent Selection: CV scoring and ranking with explanations, with an evaluation set in `data/eval/`.
@@ -41,6 +42,7 @@ Branch `feature/incident-file-analyzer`: the Incident File Analyzer for Customer
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
 - The backoffice has no authentication.
+- All `contract_renewal_date` values in the supplier BRIEFING are in 2025 or January 2026, so no seeded supplier is inside the 60-day renewal highlight today.
 - The root `package-lock.json` is empty and has no matching `package.json`.
 - `ARCHITECTURE_PROPOSAL.md` uses `backend/` and `frontend/` in its example tree. These map to `uis/` and the planned `services/api/` (see `systemPatterns.md`).
 
@@ -55,6 +57,7 @@ Branch `feature/incident-file-analyzer`: the Incident File Analyzer for Customer
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-21 | `feature/supplier-directory` | Added the TinyDB supplier directory (`models.py`, `database.py`, `seed.py`, `routes/suppliers.py`) with 23 tests and the backoffice `/suppliers` page |
 | 2026-12-21 | `feature/incident-file-analyzer` | Added `scripts/analyze.py`, `packages/incident-analyzer`, the first `services/api` endpoints (incident analysis and export) with 9 tests, and the backoffice `/incidents` page |
 | 2026-12-21 | `feature/error-handling-audit` | Merged `main` (PR #2). Dropped the old static site files and `404.html`; ported their error handling to `uis/website` (`not-found.tsx`, `error.tsx`, contact form error alert and focus) |
 | 2026-12-16 | `feature/website-nextjs-backoffice` | Rebuilt `uis/website/` in Next.js + TypeScript, created `uis/backoffice/`, moved PR #1 domain code to `packages/shared/` with tests, corrected the website SLA claims, updated docs and rules |
