@@ -1,7 +1,7 @@
 """Nexova backend API.
 
 Run locally:
-    uv run uvicorn app.main:app --reload --port 8000
+    uv run uvicorn main:app --reload --port 8000
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import incidents
+from routes import incidents
 
 app = FastAPI(
     title="Nexova API",

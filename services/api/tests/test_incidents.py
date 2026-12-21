@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.routers.incidents import reset_last_result
+from main import app
+from routes.incidents import reset_last_result
 
 SAMPLE = Path(__file__).resolve().parents[3] / "scripts" / "incidents-nexova.csv"
 client = TestClient(app)

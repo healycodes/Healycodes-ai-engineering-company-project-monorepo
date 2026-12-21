@@ -9,7 +9,7 @@ The validation and metrics come from the shared package [`packages/incident-anal
 ```bash
 cd services/api
 uv sync
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn main:app --reload --port 8000
 ```
 
 Interactive docs: http://localhost:8000/docs
