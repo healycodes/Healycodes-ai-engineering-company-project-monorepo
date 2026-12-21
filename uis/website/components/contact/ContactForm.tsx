@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { contactOptions } from "@/content/site";
 import { Icon } from "@/components/ui/Icon";
@@ -20,6 +21,7 @@ export function ContactForm() {
   });
   const [errors, setErrors] = useState<ContactErrors>({});
   const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const update = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -29,10 +31,23 @@ export function ContactForm() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const found = validateContactForm(values);
+    setFailed(false);
+    const form = event.currentTarget;
+    let found: ContactErrors;
+    try {
+      found = validateContactForm(values);
+    } catch {
+      // Something unexpected stopped the check: tell the visitor and give a way forward.
+      setSent(false);
+      setFailed(true);
+      return;
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setSent(false);
+      // Move focus to the first field that needs fixing.
+      const first = Object.keys(found)[0];
+      requestAnimationFrame(() => form.querySelector<HTMLElement>(`#${first}`)?.focus());
       return;
     }
     // No backend yet: confirm and reset. It will post to services/api once that exists.
@@ -57,6 +72,19 @@ export function ContactForm() {
               Thank you for reaching out. Our team will review your message and reply via email shortly.
             </p>
           </div>
+        </div>
+      )}
+
+      {failed && (
+        <div
+          role="alert"
+          className="mb-8 p-6 bg-rose-950/60 border border-rose-500/40 rounded-2xl text-rose-300 text-sm"
+        >
+          <p className="font-bold text-white">We couldn&apos;t check your details</p>
+          <p className="text-xs text-rose-300 mt-1">
+            Please try again. If it keeps happening, <Link href="/" className="underline">go back to the home page</Link>{" "}
+            and contact us another way.
+          </p>
         </div>
       )}
 

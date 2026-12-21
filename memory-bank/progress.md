@@ -1,12 +1,12 @@
 # Progress
 
-Last updated: 2026-12-16
+Last updated: 2026-12-21
 
 The current state of development, what comes next, known issues and open questions. Update this file in every change that alters the state of the project (see step 4 of the delivery workflow in [`AGENTS.md`](../AGENTS.md)).
 
 ## Current focus
 
-Branch `feature/website-nextjs-backoffice` (built on `feature/agent-memory-bank`): answers the review of PR #2. Rebuilds `uis/website/` in Next.js with TypeScript and reusable components, creates `uis/backoffice/` with its own layout, and moves the Milestone 2 domain code from PR #1 into `packages/shared/` so the backoffice renders it on screen.
+Branch `feature/error-handling-audit` (PR #4): a consistent error handling strategy across the platform. PR #2 is merged, so the old static site (`index.html`, `application.html`, `validation.js`) no longer exists. Its error handling now lives in the Next.js website: `app/not-found.tsx`, `app/error.tsx`, and a contact form that shows a readable error and focuses the first invalid field.
 
 ## Done
 
@@ -20,14 +20,15 @@ Branch `feature/website-nextjs-backoffice` (built on `feature/agent-memory-bank`
 | Milestone 2 domain models and business logic, moved from PR #1's root `src/` and tested | `packages/shared/` |
 | Talent Pipeline Tracker for selection consultants (list, filters, detail, notes, create, edit) | `uis/talent-pipeline-tracker/` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
+| Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
 ## In progress elsewhere
 
-- **PR #1 `feature/domain-models` (open, not merged into `main`):** its domain code now lives in `packages/shared/` on this branch. PR #1 itself still has the root `src/` tree and can be closed once this branch is merged.
+- **PR #1 `feature/domain-models` (open, not merged into `main`):** its domain code lives in `packages/shared/` since PR #2. PR #1 can be closed.
 
 ## Next steps
 
-1. Merge PR #2 and this branch after review, then close PR #1 (its code is in `packages/shared/`).
+1. Merge PR #4 (error handling). Close PR #1, since its code is in `packages/shared/`.
 2. Create the planned `services/api/` with the FastAPI skeleton: `auth`, `selection` and the `system` health check first.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
 4. Build the first AI feature for Talent Selection: CV scoring and ranking with explanations, with an evaluation set in `data/eval/`.
@@ -51,5 +52,6 @@ Branch `feature/website-nextjs-backoffice` (built on `feature/agent-memory-bank`
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-21 | `feature/error-handling-audit` | Merged `main` (PR #2). Dropped the old static site files and `404.html`; ported their error handling to `uis/website` (`not-found.tsx`, `error.tsx`, contact form error alert and focus) |
 | 2026-12-16 | `feature/website-nextjs-backoffice` | Rebuilt `uis/website/` in Next.js + TypeScript, created `uis/backoffice/`, moved PR #1 domain code to `packages/shared/` with tests, corrected the website SLA claims, updated docs and rules |
 | 2026-12-03 | `feature/agent-memory-bank` | Added `memory-bank/`, `AGENTS.md`, `.agents/rules/` and the `update-memory-bank` skill. Adopted `BRIEFING.md`. Moved the public site to `uis/website/`. Added a root `.gitignore` |

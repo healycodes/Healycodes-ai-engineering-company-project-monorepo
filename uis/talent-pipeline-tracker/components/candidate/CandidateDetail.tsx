@@ -42,8 +42,8 @@ export function CandidateDetail() {
 
           <header className="card flex flex-wrap items-start justify-between gap-4 p-5">
             <div>
-              <h1 className="text-2xl font-semibold text-slate-900">{state.data.full_name}</h1>
-              <p className="mt-0.5 text-sm text-slate-600">{state.data.position}</p>
+              <h1 className="text-2xl font-semibold text-slate-900">{state.data?.full_name || "Unnamed candidate"}</h1>
+              <p className="mt-0.5 text-sm text-slate-600">{state.data?.position || "Position not set"}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <StatusBadge status={state.data.status} />
                 <StageIndicator stage={state.data.stage} />
@@ -76,12 +76,21 @@ function CandidateProfile() {
   const c = state.data;
 
   const rows: { label: string; value: ReactNode }[] = [
-    { label: "Email", value: <a className="text-nexova-accent hover:underline" href={`mailto:${c.email}`}>{c.email}</a> },
-    { label: "Phone", value: <a className="text-nexova-accent hover:underline" href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a> },
-    { label: "Position", value: c.position },
+    {
+      label: "Email",
+      value: c?.email ? <a className="text-nexova-accent hover:underline" href={`mailto:${c.email}`}>{c.email}</a> : <Empty />,
+    },
+    {
+      label: "Phone",
+      value: c?.phone ? <a className="text-nexova-accent hover:underline" href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a> : <Empty />,
+    },
+    { label: "Position", value: c?.position || <Empty /> },
     {
       label: "Experience",
-      value: `${c.experience_years} ${c.experience_years === 1 ? "year" : "years"}`,
+      value:
+        typeof c?.experience_years === "number"
+          ? `${c.experience_years} ${c.experience_years === 1 ? "year" : "years"}`
+          : <Empty />,
     },
     {
       label: "LinkedIn",
@@ -93,7 +102,7 @@ function CandidateProfile() {
     },
     { label: "Applied on", value: formatDate(c.applied_at) },
     { label: "Last updated", value: formatDate(c.updated_at, true) },
-    { label: "Notes", value: c.notes_count },
+    { label: "Notes", value: c?.notes_count ?? 0 },
   ];
 
   return (

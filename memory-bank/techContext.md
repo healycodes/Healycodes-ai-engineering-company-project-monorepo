@@ -44,7 +44,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Changed path | Command (from the repo root) |
 | --- | --- |
 | `uis/talent-pipeline-tracker/**` | `cd uis/talent-pipeline-tracker && npm ci && npm run lint && npm run build` |
-| `uis/website/**` | `cd uis/website && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/` and `/application` with no browser console errors |
+| `uis/website/**` | `cd uis/website && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/application` and an unknown URL (404 page) with no browser console errors |
 | `uis/backoffice/**` | `cd uis/backoffice && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/candidates`, `/matching` and `/checks` with no browser console errors |
 | `packages/shared/**` | `cd packages/shared && npm test`, then run the website and backoffice checks, because both import it |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |

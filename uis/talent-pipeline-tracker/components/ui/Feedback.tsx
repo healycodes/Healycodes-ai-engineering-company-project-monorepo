@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
@@ -37,19 +38,28 @@ export function Alert({
   );
 }
 
+/** Error state with a clear way forward: retry, go home, or contact support. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <Alert
       tone="error"
       action={
-        onRetry && (
-          <button type="button" onClick={onRetry} className="btn btn-secondary py-1.5">
-            Try again
-          </button>
-        )
+        <div className="flex flex-wrap gap-2">
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="btn btn-secondary py-1.5">
+              Try again
+            </button>
+          )}
+          <Link href="/" className="btn btn-secondary py-1.5">
+            Back to pipeline
+          </Link>
+        </div>
       }
     >
       <strong className="font-semibold">Couldn’t load data.</strong> {message}
+      <span className="mt-1 block text-xs">
+        If this keeps happening, contact Nexova IT support.
+      </span>
     </Alert>
   );
 }
