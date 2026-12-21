@@ -8,6 +8,7 @@ const nav = [
   { href: "/candidates", label: "Candidates", hint: "Filter, sort, search" },
   { href: "/matching", label: "Vacancy matching", hint: "Ranked shortlists" },
   { href: "/checks", label: "Data checks", hint: "Validation rules" },
+  { href: "/incidents", label: "Incident analysis", hint: "Support ticket CSV" },
 ];
 
 export function Sidebar() {
