@@ -26,12 +26,15 @@ def get_current_user(token: str | None = Depends(oauth2_scheme)) -> User:
     if not token:
         raise _unauthorized("Not authenticated. Log in and send 'Authorization: Bearer <token>'.")
     try:
-        user_id = decode_access_token(token)
+        user_id, issued_at = decode_access_token(token)
     except TokenError as exc:
         raise _unauthorized(str(exc)) from exc
     doc = service.get_user_doc(user_id)
     if doc is None:
         raise _unauthorized("This account no longer exists.")
+    # A password change or reset ends every session that started before it.
+    if issued_at < int(doc.get("password_changed_at", 0)):
+        raise _unauthorized("Your password was changed. Log in again.")
     if not doc.get("is_active", True):
         raise _unauthorized("This account is disabled.")
     return service.get_user_by_id(user_id)

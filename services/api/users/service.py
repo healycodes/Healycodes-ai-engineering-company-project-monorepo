@@ -5,13 +5,14 @@ Routes call these functions; they never touch TinyDB directly.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
 from tinydb import Query
 
 from auth.security import hash_password
-from database import lock, profiles_table, users_table
+from database import lock, password_resets_table, profiles_table, users_table
 from users.models import Profile, ProfileFields, Role, User, UserCreate, UserUpdate
 
 Q = Query()
@@ -92,6 +93,7 @@ def update_user(user_id: int, data: UserUpdate) -> User:
             update["email"] = email
         if "password" in changes:
             update["hashed_password"] = hash_password(changes["password"])
+            update["password_changed_at"] = int(time.time())
         if "role" in changes:
             update["role"] = Role(changes["role"]).value
         if "is_active" in changes:
@@ -131,3 +133,51 @@ def update_profile(user_id: int, data: ProfileFields) -> Profile:
     with lock:
         profiles_table().update(data.model_dump(exclude_unset=True), Q.user_id == user_id)
     return get_profile(user_id)
+
+
+# ----------------------------------------------------------------- passwords and reset tokens
+
+def set_password(user_id: int, new_password: str) -> None:
+    """Hash and store a new password. Sessions and reset links issued before now stop working."""
+    with lock:
+        users_table().update(
+            {"hashed_password": hash_password(new_password), "password_changed_at": int(time.time())},
+            doc_ids=[user_id],
+        )
+        # Any other reset link still waiting for this user is now useless.
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        password_resets_table().update({"used_at": now}, (Q.user_id == user_id) & (Q.used_at == None))  # noqa: E711
+
+
+def record_reset_token(user_id: int, jti_hash: str, expires_at: datetime) -> None:
+    with lock:
+        password_resets_table().insert({
+            "user_id": user_id,
+            "jti_hash": jti_hash,
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "expires_at": expires_at.isoformat(timespec="seconds"),
+            "used_at": None,
+        })
+
+
+def recent_reset_requests(user_id: int, window: timedelta = timedelta(hours=1)) -> int:
+    since = (datetime.now(timezone.utc) - window).isoformat(timespec="seconds")
+    with lock:
+        return password_resets_table().count((Q.user_id == user_id) & (Q.created_at >= since))
+
+
+def consume_reset_token(user_id: int, jti_hash: str) -> bool:
+    """Mark a reset token as used. False if it is unknown, for another user, or already used."""
+    with lock:
+        row = password_resets_table().get(Q.jti_hash == jti_hash)
+        if row is None or row["user_id"] != user_id or row.get("used_at"):
+            return False
+        password_resets_table().update(
+            {"used_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}, doc_ids=[row.doc_id]
+        )
+        return True
+
+
+def password_changed_at(user_id: int) -> int:
+    doc = get_user_doc(user_id)
+    return int(doc.get("password_changed_at", 0)) if doc else 0

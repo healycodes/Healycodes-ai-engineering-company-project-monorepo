@@ -194,7 +194,10 @@ def test_user_can_manage_own_credentials_and_profile(client):
     assert client.get(f"/users/{uid}", headers=headers).status_code == 200
     assert client.put(f"/users/{uid}", json={"email": "own2@nexova.dev"}, headers=headers).json()["email"] == "own2@nexova.dev"
     assert client.put(f"/users/{uid}", json={"password": "new-password-9"}, headers=headers).status_code == 200
-    assert client.post("/auth/login", json={"email": "own2@nexova.dev", "password": "new-password-9"}).status_code == 200
+    login = client.post("/auth/login", json={"email": "own2@nexova.dev", "password": "new-password-9"})
+    assert login.status_code == 200
+    # A password change ends earlier sessions, so continue with the new token.
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     updated = client.put("/profiles/me", json={"name": "Owen", "phone": "555", "address": "Miami"}, headers=headers).json()
     assert (updated["name"], updated["phone"], updated["address"]) == ("Owen", "555", "Miami")
     assert client.get("/profiles/me", headers=headers).json()["name"] == "Owen"

@@ -10,6 +10,8 @@ os.environ["SUPPLIERS_DB_PATH"] = os.path.join(_tmp, "suppliers.json")
 os.environ["AUTH_DB_PATH"] = os.path.join(_tmp, "auth.json")
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-not-for-production-0123456789"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
+os.environ["RESEND_API_KEY"] = ""  # tests never send real email, even if a developer .env has a key
+os.environ["RESET_TOKEN_EXPIRE_MINUTES"] = "30"
 
 _emails = itertools.count(1)
 
