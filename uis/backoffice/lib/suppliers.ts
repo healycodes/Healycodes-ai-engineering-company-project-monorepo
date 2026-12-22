@@ -1,5 +1,5 @@
-/** Client for the supplier directory endpoints in services/api. */
-import { API_URL } from "./incidents";
+/** Client for the supplier directory endpoints in services/api (protected: sent with the login token). */
+import { authFetch } from "./auth";
 
 export const COUNTRIES = ["Spain", "USA"] as const;
 export const CATEGORIES = [
@@ -80,15 +80,11 @@ async function errorMessage(res: Response): Promise<string> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: init?.body ? { "Content-Type": "application/json" } : undefined,
-    });
-  } catch {
-    throw new Error(`Could not reach the API at ${API_URL}. Is services/api running?`);
-  }
+  // authFetch adds the token; a 401 clears the session and redirects to /login.
+  const res = await authFetch(path, {
+    ...init,
+    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+  });
   if (!res.ok) throw new Error(await errorMessage(res));
   return res.status === 204 ? (undefined as T) : res.json();
 }
