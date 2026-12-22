@@ -250,3 +250,14 @@ def test_missing_secret_fails_with_clear_message(monkeypatch):
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY is not set"):
         config.Settings()
     config.get_settings.cache_clear()
+
+
+@pytest.mark.parametrize("method", ["GET", "POST", "PUT", "PATCH", "DELETE"])
+def test_cors_allows_every_method_the_frontend_uses(client, method):
+    res = client.options("/profiles/me", headers={
+        "Origin": "http://localhost:3001",
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "authorization,content-type",
+    })
+    assert res.status_code == 200, method
+    assert res.headers["access-control-allow-origin"] == "http://localhost:3001"
