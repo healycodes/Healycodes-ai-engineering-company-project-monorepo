@@ -250,3 +250,29 @@ def test_missing_secret_fails_with_clear_message(monkeypatch):
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY is not set"):
         config.Settings()
     config.get_settings.cache_clear()
+
+
+# ----------------------------------------------------------------- browser access and reused ids
+
+@pytest.mark.parametrize("method", ["GET", "POST", "PUT", "PATCH", "DELETE"])
+def test_browser_may_use_every_method(client, method):
+    """The browser asks permission first (CORS preflight). Every method the API uses must be allowed."""
+    res = client.options("/profiles/me", headers={"Origin": "http://localhost:3001",
+                                                  "Access-Control-Request-Method": method})
+    assert res.status_code == 200
+
+
+def test_old_token_does_not_open_a_new_account_with_the_same_id(client):
+    from config import get_settings
+
+    first = register_and_login(client, "first@nexova.dev")
+    user_id = me_id(client, first)
+    issued = datetime.now(timezone.utc) - timedelta(minutes=5)  # first user logged in 5 minutes ago
+    old_token = jwt.encode({"sub": str(user_id), "role": "user", "type": "access", "iat": issued,
+                            "exp": issued + timedelta(minutes=30)}, get_settings().jwt_secret_key, algorithm="HS256")
+    assert client.delete(f"/users/{user_id}", headers=first).status_code == 204
+    database.close_db()  # server restart: TinyDB starts counting ids from the highest one left
+
+    second = register_and_login(client, "second@nexova.dev")
+    assert me_id(client, second) == user_id  # same id, different person
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {old_token}"}).status_code == 401

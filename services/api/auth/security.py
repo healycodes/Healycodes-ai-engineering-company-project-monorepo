@@ -43,8 +43,8 @@ class TokenError(Exception):
     """The token is missing, malformed, tampered with or expired."""
 
 
-def decode_access_token(token: str) -> int:
-    """Return the user id from a valid token, or raise TokenError."""
+def decode_access_token(token: str) -> tuple[int, int]:
+    """Return (user id, issued-at timestamp) from a valid token, or raise TokenError."""
     settings = get_settings()
     try:
         claims = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
@@ -55,6 +55,6 @@ def decode_access_token(token: str) -> int:
     if claims.get("type") != "access":
         raise TokenError("Invalid token.")
     try:
-        return int(claims["sub"])
+        return int(claims["sub"]), int(claims["iat"])
     except (KeyError, TypeError, ValueError) as exc:
         raise TokenError("Invalid token.") from exc

@@ -1,12 +1,12 @@
 # Progress
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 The current state of development, what comes next, known issues and open questions. Update this file in every change that alters the state of the project (see step 4 of the delivery workflow in [`AGENTS.md`](../AGENTS.md)).
 
 ## Current focus
 
-Branch `feature/auth-api`: AUTH-01, authentication and route protection in `services/api`. Users (credentials) and profiles (name, contact) in TinyDB, bcrypt hashing with libpass, JWT login with python-jose, a `get_current_user` dependency, `401` / `403` rules, and every supplier and incident route behind a token.
+Branch `fix/auth-cors-and-old-tokens`: two fixes to AUTH-01 before the frontend login. Browsers can now call the `PUT` routes (CORS), and a token issued before an account was created is rejected, because TinyDB can reuse a deleted user's id.
 
 ## Done
 
@@ -31,7 +31,7 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 
 ## Next steps
 
-1. Merge the auth PR, then send the token from the frontend (login page in the backoffice) so `/suppliers` and `/incidents` work again.
+1. Send the token from the frontend (login page in the backoffice) so `/suppliers` and `/incidents` work again.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
@@ -59,6 +59,7 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-22 | `fix/auth-cors-and-old-tokens` | Allowed `PUT` in CORS and rejected tokens older than the account, with 6 new tests (78 total) |
 | 2026-12-22 | `feature/auth-api` | Added JWT auth (users, profiles, login, `get_current_user`), protected the supplier and incident routes, 40 new tests (72 total) |
 | 2026-12-21 | `feature/supplier-directory` | Added the TinyDB supplier directory (`models.py`, `database.py`, `seed.py`, `routes/suppliers.py`) with 23 tests and the backoffice `/suppliers` page |
 | 2026-12-21 | `feature/incident-file-analyzer` | Added `scripts/analyze.py`, `packages/incident-analyzer`, the first `services/api` endpoints (incident analysis and export) with 9 tests, and the backoffice `/incidents` page |
