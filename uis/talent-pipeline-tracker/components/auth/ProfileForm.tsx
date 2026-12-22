@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError, errorMessage, updateMyProfile } from "@/lib/api";
 import { Field, FormAlert } from "./AuthForm";
@@ -60,6 +61,9 @@ export function ProfileForm() {
           <p className="font-medium text-slate-900">{ROLE_LABEL[me.role]}</p>
         </div>
         <p className="text-xs text-slate-500">Email and role belong to your account. Name and contact details are your profile.</p>
+        <Link href="/account/change-password" className="inline-block text-sm font-medium text-nexova-accent hover:underline">
+          Change password
+        </Link>
       </aside>
     </div>
   );

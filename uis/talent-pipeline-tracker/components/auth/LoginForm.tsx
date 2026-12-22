@@ -14,9 +14,12 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("reason") === "expired") {
-      // Read once from the URL after mount (no useSearchParams, so the page can be prerendered).
+    // Read once from the URL after mount (no useSearchParams, so the page can be prerendered).
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset") === "done") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setNotice("Your password has been reset. Log in with your new password.");
+    } else if (params.get("reason") === "expired") {
       setNotice("Your session has ended. Please log in again.");
     }
   }, []);
@@ -40,12 +43,15 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      {notice && !error && <FormAlert kind="info">{notice}</FormAlert>}
+      {notice && !error && <FormAlert kind={notice.startsWith("Your password has been reset") ? "ok" : "info"}>{notice}</FormAlert>}
       {error && <FormAlert>{error}</FormAlert>}
       <Field label="Email" name="email" type="email" autoComplete="email" value={email}
         onChange={(e) => setEmail(e.target.value)} autoFocus />
       <Field label="Password" name="password" type="password" autoComplete="current-password" value={password}
         onChange={(e) => setPassword(e.target.value)} />
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/forgot-password" className="font-medium text-nexova-accent hover:underline">Forgot your password?</Link>
+      </p>
       <button className="btn btn-primary w-full" disabled={busy}>
         {busy ? "Logging in…" : "Log in"}
       </button>
