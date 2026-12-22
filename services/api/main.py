@@ -12,12 +12,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from config import get_settings
 from database import suppliers_table
-from routes import incidents, suppliers
+from routes import auth, incidents, profiles, suppliers, users
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_settings()  # fail fast with a clear message if JWT_SECRET_KEY is missing
     # The directory must never start empty in a demo: seed on first start.
     if os.getenv("SEED_ON_STARTUP", "true").lower() == "true" and len(suppliers_table()) == 0:
         from seed import seed
@@ -42,6 +44,9 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(profiles.router)
 app.include_router(incidents.router)
 app.include_router(suppliers.router)
 

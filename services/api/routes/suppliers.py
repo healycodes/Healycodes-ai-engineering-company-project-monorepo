@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from tinydb import Query as Where
 
 from database import lock, suppliers_table
 from models import Category, Country, RateUpdate, StatusUpdate, Supplier, SupplierCreate, SupplierStatus
 from seed import to_document
+from auth.dependencies import get_current_user  # every route in this module needs a valid token
 
-router = APIRouter(prefix="/suppliers", tags=["suppliers"])
+
+router = APIRouter(prefix="/suppliers", dependencies=[Depends(get_current_user)], tags=["suppliers"])
 
 
 def _out(doc) -> Supplier:

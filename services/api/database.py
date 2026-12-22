@@ -1,21 +1,38 @@
-"""TinyDB setup for the supplier directory.
+"""TinyDB setup.
 
-The JSON file path can be changed with SUPPLIERS_DB_PATH (tests use a temp file).
+- Supplier directory: SUPPLIERS_DB_PATH (default data/suppliers.json)
+- Users and profiles: AUTH_DB_PATH (default data/auth.json). Users and profiles
+  live in TinyDB only, also after a relational database is added.
+
+Tests point both variables at temporary files.
 """
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
-from threading import Lock
+from threading import RLock
 
 from tinydb import TinyDB
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "suppliers.json"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+DEFAULT_DB_PATH = DATA_DIR / "suppliers.json"
+DEFAULT_AUTH_DB_PATH = DATA_DIR / "auth.json"
 
-_db: TinyDB | None = None
-_db_path: Path | None = None
-lock = Lock()  # TinyDB is not thread-safe; FastAPI runs sync routes in a thread pool
+_open: dict[str, tuple[Path, TinyDB]] = {}
+lock = RLock()  # TinyDB is not thread-safe; FastAPI runs sync routes in a thread pool
+
+
+def _get(name: str, env_var: str, default: Path) -> TinyDB:
+    """Return the shared TinyDB instance for one file, reopening it if the path changed."""
+    path = Path(os.getenv(env_var, default))
+    current = _open.get(name)
+    if current is None or current[0] != path:
+        if current is not None:
+            current[1].close()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _open[name] = (path, TinyDB(path, indent=2, ensure_ascii=False))
+    return _open[name][1]
 
 
 def db_path() -> Path:
@@ -23,24 +40,26 @@ def db_path() -> Path:
 
 
 def get_db() -> TinyDB:
-    """Return the shared TinyDB instance, reopening it if the path changed."""
-    global _db, _db_path
-    path = db_path()
-    if _db is None or _db_path != path:
-        if _db is not None:
-            _db.close()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _db = TinyDB(path, indent=2, ensure_ascii=False)
-        _db_path = path
-    return _db
+    return _get("suppliers", "SUPPLIERS_DB_PATH", DEFAULT_DB_PATH)
 
 
 def suppliers_table():
     return get_db().table("suppliers")
 
 
+def get_auth_db() -> TinyDB:
+    return _get("auth", "AUTH_DB_PATH", DEFAULT_AUTH_DB_PATH)
+
+
+def users_table():
+    return get_auth_db().table("users")
+
+
+def profiles_table():
+    return get_auth_db().table("profiles")
+
+
 def close_db() -> None:
-    global _db, _db_path
-    if _db is not None:
-        _db.close()
-    _db, _db_path = None, None
+    for _, db in _open.values():
+        db.close()
+    _open.clear()

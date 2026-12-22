@@ -1,0 +1,133 @@
+"""Service layer for users and profiles (TinyDB).
+
+Routes call these functions; they never touch TinyDB directly.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, status
+from tinydb import Query
+
+from auth.security import hash_password
+from database import lock, profiles_table, users_table
+from users.models import Profile, ProfileFields, Role, User, UserCreate, UserUpdate
+
+Q = Query()
+
+
+def _norm(email: str) -> str:
+    return email.strip().lower()
+
+
+def _user_out(doc) -> User:
+    return User(id=doc.doc_id, email=doc["email"], role=doc["role"], is_active=doc["is_active"],
+                created_at=doc["created_at"])
+
+
+def _profile_out(doc) -> Profile:
+    return Profile(id=doc.doc_id, user_id=doc["user_id"], name=doc.get("name"), phone=doc.get("phone"),
+                   address=doc.get("address"))
+
+
+# ----------------------------------------------------------------- users
+
+def create_user(data: UserCreate, role: Role = Role.USER) -> User:
+    """Register a user (password hashed) and create the linked profile in the same operation."""
+    email = _norm(data.email)
+    with lock:
+        if users_table().contains(Q.email == email):
+            raise HTTPException(status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
+        user_id = users_table().insert({
+            "email": email,
+            "hashed_password": hash_password(data.password),
+            "is_active": True,
+            "role": role.value,
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        })
+        profiles_table().insert({"user_id": user_id, "name": data.name, "phone": data.phone, "address": data.address})
+        return _user_out(users_table().get(doc_id=user_id))
+
+
+def get_user_doc(user_id: int):
+    """Raw TinyDB record, including the hash (used by login and the auth dependency)."""
+    return users_table().get(doc_id=user_id)
+
+
+def get_user_by_id(user_id: int) -> User:
+    with lock:
+        doc = users_table().get(doc_id=user_id)
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"User {user_id} not found.")
+    return _user_out(doc)
+
+
+def get_user_doc_by_email(email: str):
+    with lock:
+        return users_table().get(Q.email == _norm(email))
+
+
+def get_user_by_email(email: str) -> User | None:
+    doc = get_user_doc_by_email(email)
+    return _user_out(doc) if doc else None
+
+
+def list_users() -> list[User]:
+    with lock:
+        return [_user_out(d) for d in sorted(users_table().all(), key=lambda d: d.doc_id)]
+
+
+def update_user(user_id: int, data: UserUpdate) -> User:
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    with lock:
+        if users_table().get(doc_id=user_id) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"User {user_id} not found.")
+        update: dict = {}
+        if "email" in changes:
+            email = _norm(changes["email"])
+            other = users_table().get(Q.email == email)
+            if other is not None and other.doc_id != user_id:
+                raise HTTPException(status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
+            update["email"] = email
+        if "password" in changes:
+            update["hashed_password"] = hash_password(changes["password"])
+        if "role" in changes:
+            update["role"] = Role(changes["role"]).value
+        if "is_active" in changes:
+            update["is_active"] = bool(changes["is_active"])
+        if update:
+            users_table().update(update, doc_ids=[user_id])
+        return _user_out(users_table().get(doc_id=user_id))
+
+
+def delete_user(user_id: int) -> None:
+    """Delete the user and the linked profile."""
+    with lock:
+        if users_table().get(doc_id=user_id) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"User {user_id} not found.")
+        users_table().remove(doc_ids=[user_id])
+        profiles_table().remove(Q.user_id == user_id)
+
+
+def count_admins() -> int:
+    with lock:
+        return users_table().count((Q.role == Role.ADMIN.value) & (Q.is_active == True))  # noqa: E712
+
+
+# ----------------------------------------------------------------- profiles
+
+def get_profile(user_id: int) -> Profile:
+    with lock:
+        doc = profiles_table().get(Q.user_id == user_id)
+        if doc is None:  # self-heal: every user has a profile
+            profiles_table().insert({"user_id": user_id, "name": None, "phone": None, "address": None})
+            doc = profiles_table().get(Q.user_id == user_id)
+    return _profile_out(doc)
+
+
+def update_profile(user_id: int, data: ProfileFields) -> Profile:
+    get_profile(user_id)  # make sure it exists
+    with lock:
+        profiles_table().update(data.model_dump(exclude_unset=True), Q.user_id == user_id)
+    return get_profile(user_id)
