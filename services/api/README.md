@@ -1,7 +1,8 @@
 # `services/api` — Nexova backend API
 
-FastAPI service for the Nexova backoffice. It has two features:
+FastAPI service for the Nexova backoffice. It has three features:
 
+- **Authentication** (JWT): users and profiles in TinyDB, login, and route protection. Every supplier and incident route needs a valid token.
 - **Supplier directory** (FastAPI + TinyDB + Pydantic): the official list of Nexova's external services, replacing Patricia Solís's spreadsheet. Rules: [`supplier-directory/nexova-BRIEFING.md`](../../supplier-directory/nexova-BRIEFING.md).
 - **Incident file analyzer**: the support team uploads the helpdesk CSV export and gets back a summary. The same summary can be downloaded as CSV.
 
@@ -12,10 +13,17 @@ The validation and metrics come from the shared package [`packages/incident-anal
 ```bash
 cd services/api
 uv sync
+cp .env.example .env     # then set JWT_SECRET_KEY (see below)
 uv run uvicorn main:app --reload --port 8000
 ```
 
 Interactive docs: http://localhost:8000/docs
+
+The API refuses to start without `JWT_SECRET_KEY`. Generate one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
 Environment variables are listed in [`.env.example`](./.env.example).
 
@@ -24,14 +32,102 @@ Environment variables are listed in [`.env.example`](./.env.example).
 ```text
 services/api/
   main.py            FastAPI app, CORS, routers, seeds an empty directory on startup
+  config.py          Settings from environment variables / .env (JWT secret, expiry)
   models.py          Pydantic models (Supplier, SupplierCreate, RateUpdate, StatusUpdate)
-  database.py        TinyDB initialisation (data/suppliers.json)
+  database.py        TinyDB initialisation (data/suppliers.json, data/auth.json)
   seed.py            Loads the BRIEFING suppliers: `uv run seed`
+  create_admin.py    Creates or promotes an admin: `uv run create-admin`
+  auth/
+    security.py      bcrypt hashing (libpass) and JWT signing (python-jose)
+    dependencies.py  get_current_user dependency and the owner-or-admin check
+  users/
+    models.py        User (credentials), Profile (name, phone, address), Role enum
+    service.py       Service layer: create / get by id / get by email / update / delete user, profiles
   routes/
-    suppliers.py     Supplier directory endpoints
-    incidents.py     Incident analysis endpoints
+    auth.py          /auth/login, /auth/token, /auth/me
+    users.py         /users CRUD
+    profiles.py      /profiles/me and /profiles/{user_id}
+    suppliers.py     Supplier directory endpoints (protected)
+    incidents.py     Incident analysis endpoints (protected)
   tests/             pytest suite
 ```
+
+## Authentication
+
+Stateless JWT authentication. No sessions and no cookies.
+
+- **User** (TinyDB `users` table): `id`, `email`, `hashed_password`, `is_active`, `role`, `created_at`. Credentials only.
+- **Profile** (TinyDB `profiles` table): `id`, `user_id`, `name`, `phone`, `address`. One per user, created together with the user and deleted with it.
+- **Role:** `admin`, `manager` or `user` (enum, anything else is rejected with `422`). `POST /users` always creates a `user`; the request may not set a role.
+- **Passwords:** hashed with bcrypt via `libpass` (`from passlib.hash import bcrypt`) before storing. Plain text never reaches the database or the logs.
+- **Token:** signed with `JWT_SECRET_KEY` (HS256). The `sub` claim is the TinyDB user id, which other modules store as `user_uuid`. It expires after `ACCESS_TOKEN_EXPIRE_MINUTES` (default 30).
+- Users and profiles stay in TinyDB even after a relational database is added. No user tables in PostgreSQL.
+
+| Variable                      | Default          | Purpose                          |
+| ----------------------------- | ---------------- | -------------------------------- |
+| `JWT_SECRET_KEY`              | none (required)  | Signs the tokens. Keep it in `.env` |
+| `JWT_ALGORITHM`               | `HS256`          | Signing algorithm                |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30`             | Token lifetime                   |
+| `AUTH_DB_PATH`                | `data/auth.json` | TinyDB file for users and profiles |
+
+### Endpoints
+
+| Method   | Path                  | Auth | Who | Notes |
+| -------- | --------------------- | ---- | --- | ----- |
+| `POST`   | `/auth/login`         | —    | anyone | JSON `{"email", "password"}` → `{"access_token", "token_type": "bearer", "expires_in"}` |
+| `POST`   | `/auth/token`         | —    | anyone | Same as login, as an OAuth2 form (`username` = email). Used by the **Authorize** button in `/docs` |
+| `GET`    | `/auth/me`            | ✓    | self | Email, role and the linked profile |
+| `POST`   | `/users`              | —    | anyone | Register. Optional `name`, `phone`, `address` create the profile in the same call |
+| `GET`    | `/users`              | ✓    | any user | List users (never includes the password hash) |
+| `GET`    | `/users/{id}`         | ✓    | self or admin | `403` for someone else |
+| `PUT`    | `/users/{id}`         | ✓    | self or admin | `email`, `password`. `role` and `is_active` are admin-only (`403` otherwise) |
+| `DELETE` | `/users/{id}`         | ✓    | self or admin | Also deletes the profile. `204` |
+| `GET`    | `/profiles/me`        | ✓    | self | |
+| `PUT`    | `/profiles/me`        | ✓    | self | `name`, `phone`, `address` |
+| `GET`    | `/profiles/{user_id}` | ✓    | owner or admin | `403` for someone else |
+| `PUT`    | `/profiles/{user_id}` | ✓    | owner or admin | `403` for someone else |
+
+The last admin can't be deleted, demoted or disabled (`409`), so the system is never left without one.
+
+### Protected routes
+
+Every route below needs `Authorization: Bearer <token>`. Without a valid token they return `401` with `WWW-Authenticate: Bearer`:
+
+- `/auth/me`, all of `/users` except `POST /users`, all of `/profiles`
+- **Supplier directory (6):** `GET /suppliers`, `POST /suppliers`, `GET /suppliers/{id}`, `PATCH /suppliers/{id}/rate`, `PATCH /suppliers/{id}/status`, `DELETE /suppliers/{id}`
+- **Incident analysis (2):** `POST /api/incidents/analyze`, `GET /api/incidents/results/export`
+
+Public: `POST /users`, `POST /auth/login`, `POST /auth/token`, `GET /api/v1/system/health`, `/docs`.
+
+The backoffice pages (`/suppliers`, `/incidents`) will get `401` until the frontend sends the token. That is expected; the frontend login is the next project.
+
+### Status codes
+
+| Case | Status |
+| ---- | ------ |
+| No token, malformed token, wrong signature, expired token, deleted or disabled account | `401` |
+| Valid token, but someone else's user or profile, or a non-admin changing `role` / `is_active` | `403` |
+| Wrong email or password at login (same message for both) | `401` |
+| Email already registered | `409` |
+
+### Try it in `/docs`
+
+1. `POST /users` with an email and password (and optionally name, phone, address).
+2. Click **Authorize**, enter the email as `username` and the password, then **Authorize**.
+3. Call `GET /auth/me` or `GET /suppliers`: `200`. Click **Logout** and call them again: `401`.
+
+To test admin-only actions, create an admin: `uv run create-admin` (asks for email and password).
+
+```bash
+curl -X POST localhost:8000/users -H "Content-Type: application/json" \
+  -d '{"email":"patricia@nexova.dev","password":"supplier-2026","name":"Patricia Solís"}'
+TOKEN=$(curl -s -X POST localhost:8000/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"patricia@nexova.dev","password":"supplier-2026"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+curl localhost:8000/suppliers -H "Authorization: Bearer $TOKEN"   # 200
+curl localhost:8000/suppliers                                     # 401
+```
+
+Screenshots: [`docs/screenshots/`](./docs/screenshots/).
 
 ## Supplier directory
 
@@ -98,7 +194,7 @@ Screenshots: [`supplier-directory/screenshots/`](../../supplier-directory/screen
 | ------ | -------------------------------- | ----------------------------------------------------------- |
 | `POST` | `/api/incidents/analyze`         | Upload a CSV (`multipart/form-data`, field `file`). Returns the summary as JSON. |
 | `GET`  | `/api/incidents/results/export`  | Downloads the last analysis as `results.csv` (one metric per row). |
-| `GET`  | `/api/v1/system/health`          | Health check.                                               |
+| `GET`  | `/api/v1/system/health`          | Health check (public).                                      |
 
 ```bash
 curl -F "file=@../../scripts/incidents-nexova.csv" http://localhost:8000/api/incidents/analyze
@@ -128,4 +224,4 @@ The sample file `scripts/incidents-nexova.csv` is the synthetic test file provid
 uv run pytest
 ```
 
-32 tests. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
+72 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, and that existing routes still work with a token. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
