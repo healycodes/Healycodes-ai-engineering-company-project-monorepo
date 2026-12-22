@@ -234,3 +234,32 @@ export const updateMyProfile = (input: ProfileInput) =>
       address: input.address.trim() || null,
     }),
   });
+
+/* ------------------------------------------------------------------ passwords */
+
+/** Always resolves with the same message for any well-formed email (no account enumeration). */
+export async function forgotPassword(email: string): Promise<string> {
+  const { message } = await publicJson<{ message: string }>("/auth/forgot-password", { email: email.trim() });
+  return message;
+}
+
+/** Uses the one-time token from the emailed link. 400 = invalid, expired or already used. */
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await publicJson("/auth/reset-password", { token, new_password: newPassword });
+}
+
+/** Changing the password ends older sessions; the API returns a fresh token for this one. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { access_token } = await authJson<{ access_token: string }>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  setToken(access_token);
+}
+
+/** Same rules as the API: 8 to 72 characters. */
+export function passwordProblem(password: string): string | undefined {
+  if (password.length < 8) return "Use at least 8 characters.";
+  if (password.length > 72) return "Use 72 characters or fewer.";
+  return undefined;
+}

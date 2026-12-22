@@ -10,9 +10,12 @@ Every view below needs a session. Without one you are sent to `/login`, and back
 
 | Route | What it does |
 | --- | --- |
-| `/login` | Email and password → `POST /auth/login`. The token goes to `localStorage` (`nexova.backoffice.token`). Wrong credentials show a clear error |
+| `/login` | Email and password → `POST /auth/login`. The token goes to `localStorage` (`nexova.backoffice.token`). Wrong credentials show a clear error. Has a **Forgot your password?** link |
 | `/register` | `POST /users` with the optional profile fields (name, phone, address), then `POST /auth/login` with the same credentials. Field-level errors for a bad email, a short password, mismatched passwords or an email that already exists |
 | `/account/profile` | Email and role from `GET /auth/me`, and name, phone and address from the linked profile, editable through `PUT /profiles/me`. Also linked from the sidebar |
+| `/forgot-password` | Email form → `POST /auth/forgot-password`. Always shows the same confirmation and disables the form, whether or not the address is registered |
+| `/reset-password` | Opened from the emailed link. Reads `?token=` from the URL, asks for the new password twice, calls `POST /auth/reset-password`, then goes to `/login` with a success message. An invalid, expired or used link shows a clear error and a link back to `/forgot-password` |
+| `/account/change-password` | Current, new and confirmation. Checks the new password and confirmation match before calling `POST /auth/change-password`; shows success or the error (wrong current password). Stores the fresh token, so this session continues while others end. Linked from the profile page |
 
 How it works (`lib/auth.ts`, `components/auth/`):
 
@@ -20,7 +23,7 @@ How it works (`lib/auth.ts`, `components/auth/`):
 - `authFetch()` adds `Authorization: Bearer <token>` to every call to `services/api` (suppliers, incidents, profile).
 - Any `401` from the API clears the token and redirects to `/login?reason=expired`.
 - **Log out** (sidebar) removes the token and replaces the page with `/login`, so Back can't reopen a protected view. Logging out in one tab logs out the others.
-- `app/(auth)/` holds `/login` and `/register`. Someone who already has a token is sent straight in.
+- `app/(auth)/` holds `/login`, `/register`, `/forgot-password` and `/reset-password`. Someone who already has a token is sent straight in from `/login` and `/register`. `/forgot-password` and `/reset-password` always open, so an emailed link works even when signed in.
 
 The public website in [`uis/website`](../website/README.md) has no login and no token check.
 
