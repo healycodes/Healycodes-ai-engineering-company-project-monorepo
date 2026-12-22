@@ -12,6 +12,7 @@ The first area is **Talent Selection**. It shows the Milestone 2 domain logic (m
 | `/candidates` | Candidate explorer: look up by ID or email, filter by status, seniority, availability and skills, sort by experience, salary or several fields; exact salary lookup on the sorted list | `findCandidateById`, `findCandidateByEmail`, `filterCandidatesBy*`, `sortCandidatesBy*`, `sortByMultipleFields`, `binarySearchCandidateBySalary` |
 | `/matching` | Candidates ranked for a chosen vacancy (`?vacancy=V-2024-0892`), with a points breakdown and reasons for every score | `rankCandidatesForVacancy`, `explainCandidateScore`, `filterCandidatesBySkills`, `validateVacancy` |
 | `/checks` | Candidate rules run live while you edit a record, and the validation result of every stored candidate and vacancy | `validateCandidate`, `validateVacancy` |
+| `/suppliers` | Supplier directory for Patricia Solís: filter by country and category without reloading, register a supplier (client-side checks + API errors shown), edit the monthly rate inline, suspend or reactivate per row, active/suspended badges, renewals within 60 days highlighted | `GET/POST /suppliers`, `PATCH /suppliers/{id}/rate`, `PATCH /suppliers/{id}/status` in [`services/api`](../../services/api/README.md) |
 | `/incidents` | Incident analysis for Customer Support: upload the helpdesk CSV (drag and drop or file picker), see totals, invalid records by rule, breakdown by category and status, satisfaction index, and download `results.csv` | `POST /api/incidents/analyze`, `GET /api/incidents/results/export` in [`services/api`](../../services/api/README.md) |
 
 ## Business rules it respects
@@ -32,7 +33,7 @@ npm ci
 npm run dev        # http://localhost:3001
 ```
 
-The `/incidents` page calls the backend. Start it in another terminal (see [`services/api`](../../services/api/README.md)):
+The `/incidents` and `/suppliers` pages call the backend. Start it in another terminal (see [`services/api`](../../services/api/README.md)):
 
 ```bash
 cd services/api
