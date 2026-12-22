@@ -3,11 +3,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from conftest import register_and_login
 from main import app
 from routes.incidents import reset_last_result
 
 SAMPLE = Path(__file__).resolve().parents[3] / "scripts" / "incidents-nexova.csv"
 client = TestClient(app)
+client.headers.update(register_and_login(client))  # incident routes need a token
 
 
 @pytest.fixture(autouse=True)

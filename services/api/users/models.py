@@ -1,0 +1,85 @@
+"""User (credentials only) and Profile (name and contact data) models.
+
+User and Profile are stored in TinyDB only. Other modules refer to a user by
+its TinyDB id (as `user_uuid` in relational tables).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class Role(str, Enum):
+    ADMIN = "admin"
+    MANAGER = "manager"
+    USER = "user"
+
+
+PASSWORD_RULE = Field(..., min_length=8, max_length=72, description="8 to 72 characters")
+
+
+class ProfileFields(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str | None = Field(None, max_length=120, examples=["Ana López"])
+    phone: str | None = Field(None, max_length=40, examples=["+34 600 000 000"])
+    address: str | None = Field(None, max_length=200, examples=["Calle Colón 1, Valencia"])
+
+
+class UserCreate(BaseModel):
+    """POST /users. Role cannot be chosen here: every new account is a `user`."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    email: EmailStr
+    password: str = PASSWORD_RULE
+    name: str | None = Field(None, max_length=120)
+    phone: str | None = Field(None, max_length=40)
+    address: str | None = Field(None, max_length=200)
+
+
+class UserUpdate(BaseModel):
+    """PUT /users/{id}. Credentials only. `role` and `is_active` are admin-only."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    email: EmailStr | None = None
+    password: str | None = Field(None, min_length=8, max_length=72)
+    role: Role | None = None
+    is_active: bool | None = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class User(BaseModel):
+    """Public view of a user. The password hash is never returned."""
+
+    id: int
+    email: EmailStr
+    role: Role
+    is_active: bool
+    created_at: datetime
+
+
+class Profile(BaseModel):
+    id: int
+    user_id: int
+    name: str | None = None
+    phone: str | None = None
+    address: str | None = None
+
+
+class Me(User):
+    profile: Profile | None
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = Field(..., description="Seconds until the token expires")

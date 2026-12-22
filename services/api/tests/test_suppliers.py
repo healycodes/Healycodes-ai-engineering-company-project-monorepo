@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import database
+from conftest import register_and_login
 from main import app
 from seed import SUPPLIERS_SEED, seed
 
@@ -13,6 +14,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPPLIERS_DB_PATH", str(tmp_path / "suppliers.json"))
     database.close_db()
     with TestClient(app) as c:  # lifespan seeds the empty database
+        c.headers.update(register_and_login(c))  # supplier routes need a token
         yield c
     database.close_db()
 
@@ -127,6 +129,6 @@ def test_delete(client):
 def test_persists_after_restart(client):
     client.patch("/suppliers/2/rate", json={"monthly_rate": 515})
     database.close_db()  # simulate a server restart: reopen the JSON file
-    with TestClient(app) as again:
+    with TestClient(app, headers=dict(client.headers)) as again:
         assert again.get("/suppliers/2").json()["monthly_rate"] == 515
         assert len(again.get("/suppliers").json()) == 15

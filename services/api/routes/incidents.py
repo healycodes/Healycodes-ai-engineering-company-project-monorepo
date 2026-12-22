@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from threading import Lock
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import Response
 
 from incident_analyzer import AnalysisResult, IncidentFileError, analyze_bytes, results_csv
+from auth.dependencies import get_current_user  # every route in this module needs a valid token
 
-router = APIRouter(prefix="/api/incidents", tags=["incidents"])
+
+router = APIRouter(prefix="/api/incidents", dependencies=[Depends(get_current_user)], tags=["incidents"])
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 CSV_CONTENT_TYPES = {

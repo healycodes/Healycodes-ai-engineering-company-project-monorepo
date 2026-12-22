@@ -10,10 +10,15 @@ dependencies = [
     "incident-analyzer",
     "tinydb>=4.8",
     "pydantic[email]>=2.7",
+    "python-jose[cryptography]>=3.5.0",
+    "libpass[bcrypt]>=1.9.6",
+    "python-dotenv>=1.2.4",
+    "bcrypt>=4.1",
 ]
 
 [project.scripts]
 seed = "seed:main"
+create-admin = "create_admin:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.27"]
@@ -26,7 +31,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["main.py", "models.py", "database.py", "seed.py", "routes"]
+only-include = ["main.py", "config.py", "models.py", "database.py", "seed.py", "create_admin.py", "routes", "users", "auth"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
