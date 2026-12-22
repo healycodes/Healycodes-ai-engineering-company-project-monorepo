@@ -4,6 +4,28 @@ Internal app for Nexova staff, with its own layout (sidebar + content area), sep
 
 The first area is **Talent Selection**. It shows the Milestone 2 domain logic (models, filters, sorting, search, scoring and validation from PR #1, now in [`packages/shared`](../../packages/shared/README.md)) working on screen. Each card names the function that produced it.
 
+## Login
+
+Every view below needs a session. Without one you are sent to `/login`, and back to the page you wanted after logging in.
+
+| Route | What it does |
+| --- | --- |
+| `/login` | Email and password → `POST /auth/login`. The token goes to `localStorage` (`nexova.backoffice.token`). Wrong credentials show a clear error |
+| `/register` | `POST /users` with the optional profile fields (name, phone, address), then `POST /auth/login` with the same credentials. Field-level errors for a bad email, a short password, mismatched passwords or an email that already exists |
+| `/account/profile` | Email and role from `GET /auth/me`, and name, phone and address from the linked profile, editable through `PUT /profiles/me`. Also linked from the sidebar |
+
+How it works (`lib/auth.ts`, `components/auth/`):
+
+- `app/(app)/` holds the protected views. Its layout wraps them in `RequireAuth`, a **client** guard: no token → `/login`; with a token it calls `GET /auth/me` before showing anything. Next.js middleware runs on the server and can't read `localStorage`, so it is not used.
+- `authFetch()` adds `Authorization: Bearer <token>` to every call to `services/api` (suppliers, incidents, profile).
+- Any `401` from the API clears the token and redirects to `/login?reason=expired`.
+- **Log out** (sidebar) removes the token and replaces the page with `/login`, so Back can't reopen a protected view. Logging out in one tab logs out the others.
+- `app/(auth)/` holds `/login` and `/register`. Someone who already has a token is sent straight in.
+
+The public website in [`uis/website`](../website/README.md) has no login and no token check.
+
+Screenshots: [`docs/screenshots/`](./docs/screenshots/).
+
 ## Routes
 
 | Route | What it shows | Milestone 2 functions |
@@ -33,13 +55,16 @@ npm ci
 npm run dev        # http://localhost:3001
 ```
 
-The `/incidents` and `/suppliers` pages call the backend. Start it in another terminal (see [`services/api`](../../services/api/README.md)):
+Login, the profile, `/incidents` and `/suppliers` call the backend. Start it in another terminal (see [`services/api`](../../services/api/README.md)):
 
 ```bash
 cd services/api
 uv sync
-uv run uvicorn app.main:app --reload --port 8000
+cp .env.example .env    # set JWT_SECRET_KEY
+uv run uvicorn main:app --reload --port 8000
 ```
+
+Then open http://localhost:3001, choose **Register**, and you're in.
 
 The API address defaults to `http://localhost:8000`. Change it with `NEXT_PUBLIC_API_URL` in `uis/backoffice/.env.local`.
 
@@ -51,9 +76,9 @@ npm run typecheck
 npm run build
 ```
 
-Then open `/`, `/candidates`, `/matching` and `/checks` and confirm the browser console has no errors.
+Then, with `services/api` running: open `/` without a session (you land on `/login`), register, open `/`, `/candidates`, `/matching`, `/checks`, `/suppliers`, `/incidents` and `/account/profile`, log out, and confirm the browser console has no errors.
 
 ## Not yet
 
-- No authentication. Add it (through the `auth` domain of `services/api`) before deploying anywhere public.
+- No role-based screens yet: every logged-in user sees every view.
 - Read-only: nothing is saved.

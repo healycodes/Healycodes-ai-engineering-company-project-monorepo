@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppHeader } from "@/components/layout/AppHeader";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,15 +21,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <AppHeader />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {children}
-        </main>
-        <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-          Nexova Solutions · Talent Selection Operations · Internal use only
-        </footer>
-      </body>
+      {/* app/(app)/ = tracker views behind the login guard; app/(auth)/ = /login and /register */}
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

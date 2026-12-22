@@ -36,27 +36,50 @@ Next.js (App Router) · React · TypeScript · Tailwind CSS. No external state l
 
 ```
 app/
-  page.tsx                     candidate list (filters + table)
-  candidates/new/page.tsx      register form
-  candidates/[id]/layout.tsx   loads the candidate once (CandidateProvider)
-  candidates/[id]/page.tsx     detail view
-  candidates/[id]/edit/page.tsx edit form
+  (app)/layout.tsx             login guard (RequireAuth) + header + footer
+  (app)/page.tsx               candidate list (filters + table)
+  (app)/candidates/new/page.tsx      register form
+  (app)/candidates/[id]/layout.tsx   loads the candidate once (CandidateProvider)
+  (app)/candidates/[id]/page.tsx     detail view
+  (app)/candidates/[id]/edit/page.tsx edit form
+  (app)/account/profile/page.tsx     my profile
+  (auth)/login, (auth)/register      public login and registration
 components/
   candidates/                  list view: CandidateFilters, CandidateList
   candidate/                   detail view: CandidateProvider (context), CandidateDetail,
                                PipelineControls, NotesPanel, CandidateForm, EditCandidate
-  layout/  ui/                 header, badges, spinner / alert / error state
+  auth/                        RequireAuth (guard + session), login, register and profile forms
+  layout/  ui/                 header with user menu, badges, spinner / alert / error state
 hooks/
   useAsyncResource.ts          loading / success / error state for any fetch
   useCandidates.ts useNotes.ts usePipelineQuery.ts useDebouncedValue.ts
 lib/
-  api.ts                       every API call (async/await, typed, readable errors)
+  api.ts                       every API call (async/await, typed, readable errors), incl. login
+  session.ts                   token in localStorage, redirects to /login, logout (no HTTP)
   pipeline.ts                  Nexova labels, badge styles, date formatting
 types/
   candidate.ts                 API types (Candidate, Note, inputs, responses)
+  auth.ts                      Nexova account API types (Me, Profile, login and register inputs)
 ```
 
 **State without prop drilling:** list filters live in the URL and are read with `useSearchParams` by whichever component needs them (`usePipelineQuery`). On the candidate page, `CandidateProvider` (in the `[id]` layout) holds the candidate and exposes `updatePipeline` / `saveProfile`; the profile, pipeline controls, notes and edit form all read it with `useCandidate()`. After a `PATCH`, `PUT`, `POST` or note change the local state is updated from the API response, so the UI changes without reloading.
+
+## Login
+
+Every tracker view needs a Nexova staff session. The login comes from `services/api` (the Nexova account API), not from the Talent Tracker API.
+
+| Route | What it does |
+| --- | --- |
+| `/login` | `POST /auth/login`; the token is stored in `localStorage` (`nexova.tracker.token`) |
+| `/register` | `POST /users` with optional name, phone and address, then `POST /auth/login`. Field-level errors |
+| `/account/profile` | Email and role from `GET /auth/me`; name, phone and address editable through `PUT /profiles/me` |
+
+- `app/(app)/` (the pipeline, candidate pages and profile) is wrapped in `RequireAuth`, a **client** guard: no token → `/login?next=…`, then back to that page after logging in. Middleware can't read `localStorage`, so it is not used.
+- Calls to the Nexova account API (in `lib/api.ts`) send `Authorization: Bearer <token>`. A `401` clears the token and redirects to `/login`.
+- The token is **never** sent to the Talent Tracker API: it belongs to the Nexova account API only.
+- **Log out** in the header removes the token and goes to `/login`.
+
+Screenshot: [`docs/screenshots/profile.png`](./docs/screenshots/profile.png).
 
 ## Run it
 
@@ -64,13 +87,14 @@ types/
 cd uis/talent-pipeline-tracker
 cp .env.example .env.local
 npm install
-npm run dev
+npm run dev -- --port 3002
 ```
 
-Open http://localhost:3000 (in Codespaces, open the forwarded port 3000).
+Open http://localhost:3002 (in Codespaces, open the forwarded port 3002). Port 3002 keeps it clear of the public website (3000) and the backoffice (3001), and it is in the API's default `CORS_ORIGINS`. Login needs [`services/api`](../../services/api/README.md) running on port 8000.
 
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Base URL of the Talent Tracker API, e.g. `https://playground.4geeks.com/tracker/api/v1` |
+| `NEXT_PUBLIC_AUTH_API_URL` | Base URL of the Nexova account API for login and profile, default `http://localhost:8000` |
 
 Other scripts: `npm run build`, `npm run start`, `npm run lint`.

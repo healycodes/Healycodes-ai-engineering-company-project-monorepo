@@ -24,6 +24,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 
 | Decision | Where it is recorded |
 | --- | --- |
+| Frontend sessions: JWT in `localStorage`, checked by a client guard (`RequireAuth`) because middleware can't read `localStorage`; the token is only sent to `services/api`, never to the 4Geeks tracker API | `uis/backoffice/README.md`, `uis/talent-pipeline-tracker/README.md` |
 | Stateless JWT auth only (no sessions or cookies). Users and profiles live in TinyDB only, also after Postgres is added; other tables store the TinyDB user id as `user_uuid`. Passwords hashed with `libpass` bcrypt (`bcrypt` is listed explicitly because the `libpass[bcrypt]` extra does not install it in 1.9.6) | `services/api/README.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
 | Company briefing is `BRIEFING.md` at the root. `CONTEXT.md` only points to it | `BRIEFING.md`, `CONTEXT.md` |
@@ -64,7 +65,8 @@ Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. O
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `uis/talent-pipeline-tracker` | `https://playground.4geeks.com/tracker/api/v1` |
 | `NEXT_PUBLIC_API_URL` | `uis/backoffice` | `http://localhost:8000` (default) |
-| `CORS_ORIGINS` | `services/api` | `http://localhost:3000,http://localhost:3001` |
+| `NEXT_PUBLIC_AUTH_API_URL` | `uis/talent-pipeline-tracker` | `http://localhost:8000` (default): login and profile; the tracker's own data still uses `NEXT_PUBLIC_API_URL` |
+| `CORS_ORIGINS` | `services/api` | `http://localhost:3000,http://localhost:3001,http://localhost:3002` (website, backoffice, tracker) |
 | `SUPPLIERS_DB_PATH` | `services/api` | TinyDB file path, default data/suppliers.json inside the service (git-ignored) |
 | `SEED_ON_STARTUP` | `services/api` | `true` |
 | `JWT_SECRET_KEY` | `services/api` | Required, no default. Kept in the git-ignored `.env` next to `services/api/.env.example` |

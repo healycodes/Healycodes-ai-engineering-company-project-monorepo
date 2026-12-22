@@ -1,3 +1,5 @@
+import { getToken, sendToLogin, setToken } from "@/lib/session";
+import type { Me, Profile, ProfileInput, RegisterInput, TokenResponse } from "@/types/auth";
 import type {
   ApiValidationError,
   Candidate,
@@ -15,11 +17,12 @@ const BASE_URL = (
   "https://playground.4geeks.com/tracker/api/v1"
 ).replace(/\/$/, "");
 
-/** Error carrying a user-readable message and the HTTP status. */
+/** Error carrying a user-readable message, the HTTP status and optional per-field messages. */
 export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public fields: Record<string, string> = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -179,3 +182,102 @@ export async function deleteNote(candidateId: string, noteId: string): Promise<v
     { method: "DELETE" },
   );
 }
+
+// ---- Nexova account API (login, profile) ----------------------------------
+// A different service from the Talent Tracker API above: services/api in this
+// monorepo. The login token is only ever sent here, never to the tracker API.
+
+const AUTH_BASE_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+async function toAccountError(res: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    // Not JSON: fall back to a generic message.
+  }
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string" && res.status < 500) return new ApiError(detail, res.status);
+  if (Array.isArray(detail)) {
+    const fields: Record<string, string> = {};
+    for (const item of detail as { loc?: (string | number)[]; msg?: string }[]) {
+      const field = String(item.loc?.[item.loc.length - 1] ?? "form");
+      fields[field] ??= (item.msg ?? "Invalid value").replace(/^Value error, /, "");
+    }
+    return new ApiError("Please fix the highlighted fields.", res.status, fields);
+  }
+  if (res.status >= 500) return new ApiError("The account service is having trouble. Try again in a few minutes.", res.status);
+  return new ApiError("The request couldn’t be completed. Check the details and try again.", res.status);
+}
+
+async function accountRequest<T>(path: string, init: RequestInit = {}, protectedCall = true): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set("Content-Type", "application/json");
+  if (protectedCall) {
+    const token = getToken();
+    if (!token) {
+      sendToLogin();
+      throw new ApiError("Please log in.", 401);
+    }
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${AUTH_BASE_URL}${path}`, { ...init, headers, cache: "no-store" });
+  } catch {
+    throw new ApiError("Could not reach the Nexova account service. Is it running?", 0);
+  }
+  if (protectedCall && res.status === 401) {
+    // Expired, tampered or revoked token: end the session.
+    sendToLogin("expired");
+    throw new ApiError("Your session has ended. Please log in again.", 401);
+  }
+  if (!res.ok) throw await toAccountError(res);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export async function login(email: string, password: string): Promise<void> {
+  const { access_token } = await accountRequest<TokenResponse>(
+    "/auth/login",
+    { method: "POST", body: JSON.stringify({ email, password }) },
+    false,
+  );
+  setToken(access_token);
+}
+
+/** POST /users with the optional profile fields, then log in with the same credentials. */
+export async function register(input: RegisterInput): Promise<void> {
+  const blankToNull = (v: string) => v.trim() || null;
+  try {
+    await accountRequest(
+      "/users",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email: input.email.trim(),
+          password: input.password,
+          name: blankToNull(input.name),
+          phone: blankToNull(input.phone),
+          address: blankToNull(input.address),
+        }),
+      },
+      false,
+    );
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) throw new ApiError(err.message, 409, { email: err.message });
+    throw err;
+  }
+  await login(input.email.trim(), input.password);
+}
+
+export const getMe = () => accountRequest<Me>("/auth/me");
+
+export const updateMyProfile = (input: ProfileInput) =>
+  accountRequest<Profile>("/profiles/me", {
+    method: "PUT",
+    body: JSON.stringify({
+      name: input.name.trim() || null,
+      phone: input.phone.trim() || null,
+      address: input.address.trim() || null,
+    }),
+  });

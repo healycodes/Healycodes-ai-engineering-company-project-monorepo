@@ -8,7 +8,7 @@ import Link from "next/link";
  */
 export default function ErrorPage({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <div role="alert" className="card mx-auto max-w-xl space-y-4 p-6 text-center">
+    <div role="alert" className="card mx-auto my-10 max-w-xl space-y-4 p-6 text-center">
       <h1 className="text-xl font-semibold text-slate-900">Something went wrong on this page</h1>
       <p className="text-sm text-slate-600">
         The candidate pipeline hit an unexpected problem. Your saved data is safe. Try again, or go

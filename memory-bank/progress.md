@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/auth-api`: AUTH-01, authentication and route protection in `services/api`. Users (credentials) and profiles (name, contact) in TinyDB, bcrypt hashing with libpass, JWT login with python-jose, a `get_current_user` dependency, `401` / `403` rules, and every supplier and incident route behind a token.
+Branch `feature/auth-frontend`: AUTH-02, login in the frontends. `/login`, `/register` and `/account/profile` in `uis/backoffice` and `uis/talent-pipeline-tracker`; a client guard on every internal view; the token in `localStorage` sent as `Authorization: Bearer` to `services/api`; logout; a `401` clears the session. `uis/website` stays public.
 
 ## Done
 
@@ -19,9 +19,10 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 | Internal backoffice with its own layout: dashboard, candidate explorer, vacancy matching with score reasons, data checks | `uis/backoffice/` |
 | Milestone 2 domain models and business logic, moved from PR #1's root `src/` and tested | `packages/shared/` |
 | Talent Pipeline Tracker for selection consultants (list, filters, detail, notes, create, edit) | `uis/talent-pipeline-tracker/` |
-| Incident File Analyzer: CSV validation and metrics (100 rows → 96 valid, 4 invalid, average satisfaction 3.84), console script with CSV export, `POST /api/incidents/analyze` and `GET /api/incidents/results/export`, backoffice upload page. Customer emails never leave the analysis | `scripts/analyze.py`, `packages/incident-analyzer/`, `services/api/`, `uis/backoffice/app/incidents/` |
+| Incident File Analyzer: CSV validation and metrics (100 rows → 96 valid, 4 invalid, average satisfaction 3.84), console script with CSV export, `POST /api/incidents/analyze` and `GET /api/incidents/results/export`, backoffice upload page. Customer emails never leave the analysis | `scripts/analyze.py`, `packages/incident-analyzer/`, `services/api/`, `uis/backoffice/app/(app)/incidents/` |
+| Frontend authentication (AUTH-02): login, register and profile pages, client route guard (`RequireAuth`), token in `localStorage`, `Authorization: Bearer` on every call to `services/api`, `401` → `/login`, logout in both internal apps; the website untouched | `uis/backoffice/app/(auth)/`, `uis/backoffice/lib/auth.ts`, `uis/talent-pipeline-tracker/lib/session.ts` |
 | Authentication (AUTH-01): `/auth/login`, `/auth/token`, `/auth/me`; `/users` CRUD (register public, rest protected); `/profiles/me` and `/profiles/{user_id}`; roles `admin` / `manager` / `user`; `get_current_user`; 8 supplier and incident routes protected; `uv run create-admin` | `services/api/auth/`, `services/api/users/`, `services/api/routes/` |
-| Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/suppliers/` |
+| Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/(app)/suppliers/` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -31,7 +32,7 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 
 ## Next steps
 
-1. Merge the auth PR, then send the token from the frontend (login page in the backoffice) so `/suppliers` and `/incidents` work again.
+1. Merge the frontend auth PR. Next: password reset flow.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
@@ -43,7 +44,8 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
-- The backoffice has no login yet, so its `/suppliers` and `/incidents` pages get `401` from the API until the frontend sends a token (planned next).
+- No role-based screens yet: every logged-in user sees every internal view.
+- The backoffice and the tracker keep separate sessions (different origins, separate `localStorage`), so staff log in to each app.
 - All `contract_renewal_date` values in the supplier BRIEFING are in 2025 or January 2026, so no seeded supplier is inside the 60-day renewal highlight today.
 - The root `package-lock.json` is empty and has no matching `package.json`.
 - `ARCHITECTURE_PROPOSAL.md` uses `backend/` and `frontend/` in its example tree. These map to `uis/` and the planned `services/api/` (see `systemPatterns.md`).
@@ -59,6 +61,7 @@ Branch `feature/auth-api`: AUTH-01, authentication and route protection in `serv
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-22 | `feature/auth-frontend` | Login, register and profile pages plus a client route guard in the backoffice and the tracker; token sent to `services/api`; `401` ends the session; CORS now allows `PUT` and the tracker's port 3002 |
 | 2026-12-22 | `feature/auth-api` | Added JWT auth (users, profiles, login, `get_current_user`), protected the supplier and incident routes, 40 new tests (72 total) |
 | 2026-12-21 | `feature/supplier-directory` | Added the TinyDB supplier directory (`models.py`, `database.py`, `seed.py`, `routes/suppliers.py`) with 23 tests and the backoffice `/suppliers` page |
 | 2026-12-21 | `feature/incident-file-analyzer` | Added `scripts/analyze.py`, `packages/incident-analyzer`, the first `services/api` endpoints (incident analysis and export) with 9 tests, and the backoffice `/incidents` page |

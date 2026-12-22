@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserMenu } from "./UserMenu";
 
 export function AppHeader() {
   return (
@@ -13,14 +14,17 @@ export function AppHeader() {
             <span className="block text-xs text-white/70">Talent Selection Operations</span>
           </span>
         </Link>
-        <Link
-          href="/candidates/new"
-          className="btn bg-white text-nexova hover:bg-white/90"
-        >
-          <span aria-hidden>＋</span>
-          <span className="hidden sm:inline">Register candidate</span>
-          <span className="sm:hidden">New</span>
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/candidates/new"
+            className="btn bg-white text-nexova hover:bg-white/90"
+          >
+            <span aria-hidden>＋</span>
+            <span className="hidden sm:inline">Register candidate</span>
+            <span className="sm:hidden">New</span>
+          </Link>
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

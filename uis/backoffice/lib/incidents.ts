@@ -1,6 +1,5 @@
-/** Client for the incident analysis endpoints in services/api. */
-
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+/** Client for the incident analysis endpoints in services/api (protected: sent with the login token). */
+import { authFetch } from "./auth";
 
 export interface CountRow {
   count: number;
@@ -36,23 +35,13 @@ async function errorMessage(res: Response): Promise<string> {
 export async function analyzeIncidents(file: File): Promise<IncidentSummary> {
   const form = new FormData();
   form.append("file", file);
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/api/incidents/analyze`, { method: "POST", body: form });
-  } catch {
-    throw new Error(`Could not reach the API at ${API_URL}. Is services/api running?`);
-  }
+  const res = await authFetch("/api/incidents/analyze", { method: "POST", body: form });
   if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
 
 export async function downloadResults(): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/api/incidents/results/export`);
-  } catch {
-    throw new Error(`Could not reach the API at ${API_URL}.`);
-  }
+  const res = await authFetch("/api/incidents/results/export");
   if (!res.ok) throw new Error(await errorMessage(res));
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

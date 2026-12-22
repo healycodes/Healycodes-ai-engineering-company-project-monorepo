@@ -99,7 +99,7 @@ Every route below needs `Authorization: Bearer <token>`. Without a valid token t
 
 Public: `POST /users`, `POST /auth/login`, `POST /auth/token`, `GET /api/v1/system/health`, `/docs`.
 
-The backoffice pages (`/suppliers`, `/incidents`) will get `401` until the frontend sends the token. That is expected; the frontend login is the next project.
+The backoffice and the tracker log in through `/auth/login` and send the token on every protected call (see their READMEs).
 
 ### Status codes
 
@@ -186,7 +186,7 @@ Screenshots: [`supplier-directory/screenshots/`](../../supplier-directory/screen
 
 | Variable       | Default                                     | Purpose                         |
 | -------------- | ------------------------------------------- | ------------------------------- |
-| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Frontends allowed to call the API |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3002` | Frontends allowed to call the API (website, backoffice, tracker) |
 
 ### Endpoints
 
@@ -224,4 +224,4 @@ The sample file `scripts/incidents-nexova.csv` is the synthetic test file provid
 uv run pytest
 ```
 
-72 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, and that existing routes still work with a token. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
+77 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, and that CORS allows every method the frontends use. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.

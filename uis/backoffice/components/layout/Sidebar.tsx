@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "@/components/auth/SessionProvider";
+import { logout } from "@/lib/auth";
 
 const nav = [
   { href: "/", label: "Dashboard", hint: "Pipeline KPIs" },
@@ -14,6 +16,8 @@ const nav = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { me } = useSession();
+  const displayName = me.profile?.name || me.email;
 
   return (
     <aside className="bg-slate-900 text-slate-300 lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 flex flex-col">
@@ -41,8 +45,27 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="mt-auto hidden lg:block p-6 text-xs text-slate-500 border-t border-slate-800">
-        Synthetic sample data. Scores are advisory: a consultant makes every decision.
+      <div className="mt-auto border-t border-slate-800 p-4">
+        <Link
+          href="/account/profile"
+          aria-current={pathname.startsWith("/account") ? "page" : undefined}
+          className={`block rounded-lg px-3 py-2 transition-colors ${
+            pathname.startsWith("/account") ? "bg-indigo-600 text-white" : "hover:bg-slate-800 hover:text-white"
+          }`}
+        >
+          <span className="block truncate text-sm font-medium" title={me.email}>{displayName}</span>
+          <span className="block text-xs text-slate-400"><span className="capitalize">{me.role}</span> · My profile</span>
+        </Link>
+        <button
+          type="button"
+          onClick={logout}
+          className="mt-2 w-full rounded-lg border border-slate-700 px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+        >
+          Log out
+        </button>
+        <p className="mt-4 hidden px-3 text-xs text-slate-500 lg:block">
+          Synthetic sample data. Scores are advisory: a consultant makes every decision.
+        </p>
       </div>
     </aside>
   );

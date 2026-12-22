@@ -1,0 +1,236 @@
+/**
+ * Frontend side of the JWT contract with services/api.
+ *
+ * - The token lives in localStorage under TOKEN_KEY.
+ * - authFetch() adds `Authorization: Bearer <token>` to every protected call.
+ * - Any 401 from the API clears the token and sends the user to /login.
+ */
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+export const TOKEN_KEY = "nexova.backoffice.token";
+const AUTH_EVENT = "nexova-auth-change";
+
+export type Role = "admin" | "manager" | "user";
+
+export interface Profile {
+  id: number;
+  user_id: number;
+  name: string | null;
+  phone: string | null;
+  address: string | null;
+}
+
+export interface Me {
+  id: number;
+  email: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+  profile: Profile | null;
+}
+
+export interface ProfileInput {
+  name: string;
+  phone: string;
+  address: string;
+}
+
+export interface RegisterInput extends ProfileInput {
+  email: string;
+  password: string;
+}
+
+/** Error with optional per-field messages (from 422 validation or 409 conflicts). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+/* ------------------------------------------------------------------ token storage */
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string): void {
+  window.localStorage.setItem(TOKEN_KEY, token);
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+export function clearToken(): void {
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* storage blocked: nothing to clear */
+  }
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+export function onAuthChange(listener: () => void): () => void {
+  const handler = (e: Event) => {
+    if (e instanceof StorageEvent && e.key !== null && e.key !== TOKEN_KEY) return;
+    listener();
+  };
+  window.addEventListener(AUTH_EVENT, handler);
+  window.addEventListener("storage", handler); // logout in another tab
+  return () => {
+    window.removeEventListener(AUTH_EVENT, handler);
+    window.removeEventListener("storage", handler);
+  };
+}
+
+/* ------------------------------------------------------------------ redirects */
+
+/** Only allow same-app paths as a return target (never another site). */
+export function safeNext(value: string | null | undefined): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value.startsWith("/login") || value.startsWith("/register")) return "/";
+  return value;
+}
+
+export function loginUrl(reason?: "expired"): string {
+  const here = window.location.pathname + window.location.search;
+  const params = new URLSearchParams({ next: safeNext(here) });
+  if (reason) params.set("reason", reason);
+  return `/login?${params}`;
+}
+
+// Set once we are leaving for /login, so the auth-change event that clearToken()
+// fires can't call sendToLogin() again (that would loop).
+let leaving = false;
+
+/** Clear the session and go to the login page (back to this page after logging in). */
+export function sendToLogin(reason?: "expired"): void {
+  if (leaving) return;
+  leaving = true;
+  const target = loginUrl(reason);
+  clearToken();
+  if (!window.location.pathname.startsWith("/login")) window.location.replace(target); // replace: Back must not reopen the protected page
+}
+
+/* ------------------------------------------------------------------ requests */
+
+async function readError(res: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return new ApiError(detail, res.status);
+  if (Array.isArray(detail)) {
+    const fields: Record<string, string> = {};
+    for (const item of detail as { loc?: (string | number)[]; msg?: string }[]) {
+      const field = String(item.loc?.[item.loc.length - 1] ?? "form");
+      fields[field] ??= (item.msg ?? "Invalid value").replace(/^Value error, /, "");
+    }
+    return new ApiError("Please fix the highlighted fields.", res.status, fields);
+  }
+  return new ApiError(`The server answered ${res.status}.`, res.status);
+}
+
+/**
+ * fetch() for protected API routes: attaches the token and handles 401
+ * by clearing the session and redirecting to /login.
+ */
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = getToken();
+  if (!token) {
+    sendToLogin();
+    throw new ApiError("Please log in.", 401);
+  }
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(`Could not reach the API at ${API_URL}. Is services/api running?`, 0);
+  }
+  if (res.status === 401) {
+    sendToLogin("expired");
+    throw new ApiError("Your session has expired. Please log in again.", 401);
+  }
+  return res;
+}
+
+/** authFetch + JSON body + readable errors. */
+export async function authJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+  const res = await authFetch(path, { ...init, headers });
+  if (!res.ok) throw await readError(res);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+async function publicJson<T>(path: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(`Could not reach the API at ${API_URL}. Is services/api running?`, 0);
+  }
+  if (!res.ok) throw await readError(res);
+  return res.json();
+}
+
+/* ------------------------------------------------------------------ auth actions */
+
+export async function login(email: string, password: string): Promise<void> {
+  const { access_token } = await publicJson<{ access_token: string }>("/auth/login", { email, password });
+  setToken(access_token);
+}
+
+/** POST /users (with optional profile fields), then log in with the same credentials. */
+export async function register(input: RegisterInput): Promise<void> {
+  const blankToNull = (v: string) => (v.trim() ? v.trim() : null);
+  try {
+    await publicJson("/users", {
+      email: input.email.trim(),
+      password: input.password,
+      name: blankToNull(input.name),
+      phone: blankToNull(input.phone),
+      address: blankToNull(input.address),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      throw new ApiError(error.message, 409, { email: error.message });
+    }
+    throw error;
+  }
+  await login(input.email.trim(), input.password);
+}
+
+/** Remove the token and go to /login. `replace` so Back can't return to a protected view. */
+export function logout(): void {
+  leaving = true;
+  clearToken();
+  window.location.replace("/login");
+}
+
+export const getMe = () => authJson<Me>("/auth/me");
+
+export const updateMyProfile = (input: ProfileInput) =>
+  authJson<Profile>("/profiles/me", {
+    method: "PUT",
+    body: JSON.stringify({
+      name: input.name.trim() || null,
+      phone: input.phone.trim() || null,
+      address: input.address.trim() || null,
+    }),
+  });
