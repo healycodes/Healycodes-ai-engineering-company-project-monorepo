@@ -14,7 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import get_settings
 from database import suppliers_table
-from routes import auth, incidents, profiles, suppliers, users
+import errors
+from routes import auth, incident_manager, incidents, profiles, suppliers, users
 
 
 @asynccontextmanager
@@ -48,6 +49,8 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(profiles.router)
 app.include_router(incidents.router)
+app.include_router(incident_manager.router)
+errors.install(app)
 app.include_router(suppliers.router)
 
 

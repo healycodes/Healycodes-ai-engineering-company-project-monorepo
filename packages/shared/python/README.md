@@ -1,4 +1,4 @@
-# `packages/incident-analyzer`
+# `packages/shared/python` (incident-analyzer)
 
 Shared Python module with the validation rules and metrics for Nexova support-ticket CSV exports. No third-party dependencies.
 

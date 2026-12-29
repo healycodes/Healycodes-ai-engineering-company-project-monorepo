@@ -9,7 +9,7 @@ incidents-analysis/nexova-BRIEFING.md, prints a summary and optionally
 exports it to results.csv (one metric per row). Customer emails are never
 printed or exported.
 
-The validation and metric logic lives in packages/incident-analyzer and is
+The validation and metric logic lives in packages/shared/python and is
 shared with the backend API, so both always give the same numbers.
 """
 
@@ -20,7 +20,7 @@ import os
 import sys
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, os.path.join(REPO_ROOT, "packages", "incident-analyzer"))
+sys.path.insert(0, os.path.join(REPO_ROOT, "packages", "shared", "python"))
 
 from incident_analyzer import (  # noqa: E402
     COMPANY_NAME,

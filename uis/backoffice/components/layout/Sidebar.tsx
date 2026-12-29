@@ -10,6 +10,7 @@ const nav = [
   { href: "/candidates", label: "Candidates", hint: "Filter, sort, search" },
   { href: "/matching", label: "Vacancy matching", hint: "Ranked shortlists" },
   { href: "/checks", label: "Data checks", hint: "Validation rules" },
+  { href: "/incident-manager", label: "Incident manager", hint: "Register and follow up" },
   { href: "/incidents", label: "Incident analysis", hint: "Support ticket CSV" },
   { href: "/suppliers", label: "Suppliers", hint: "Directory and rates" },
 ];

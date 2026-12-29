@@ -26,7 +26,7 @@ Other folders, by responsibility:
 | `mcps/` | MCP servers that give agents access to company systems |
 | `data/raw/`, `data/pipelines/`, `data/process/`, `data/eval/` | Source data, ETL jobs, processed outputs, evaluation sets. Flow: raw → pipelines → process → consumed by services, UIs and agents |
 | `workflows/` | n8n and other automation flows |
-| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types`: the domain models and Milestone 2 business logic (filters, sorting, search, scoring, validation) used by `uis/website` and `uis/backoffice`. `packages/incident-analyzer/` is the Python incident validation and metrics module shared by `scripts/analyze.py` and `services/api` |
+| `packages/` | Shared libraries. `packages/shared/` publishes `@repo/shared-types`: the domain models and Milestone 2 business logic (filters, sorting, search, scoring, validation) used by `uis/website` and `uis/backoffice`. `packages/shared/python/` is the Python incident validation and metrics module shared by `scripts/analyze.py` and `services/api` |
 | `shared/` | Schemas, templates and static assets that are not a package |
 | `docs/` | Cross-cutting architecture docs and decisions |
 | `infra/`, `scripts/`, `internal/` | Deployment config, one-off scripts, internal developer tools |

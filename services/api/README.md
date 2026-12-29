@@ -6,7 +6,7 @@ FastAPI service for the Nexova backoffice. It has three features:
 - **Supplier directory** (FastAPI + TinyDB + Pydantic): the official list of Nexova's external services, replacing Patricia Solís's spreadsheet. Rules: [`supplier-directory/nexova-BRIEFING.md`](../../supplier-directory/nexova-BRIEFING.md).
 - **Incident file analyzer**: the support team uploads the helpdesk CSV export and gets back a summary. The same summary can be downloaded as CSV.
 
-The validation and metrics come from the shared package [`packages/incident-analyzer`](../../packages/incident-analyzer), the same code `scripts/analyze.py` uses. The rules follow [`incidents-analysis/nexova-BRIEFING.md`](../../incidents-analysis/nexova-BRIEFING.md).
+The validation and metrics come from the shared package [`packages/shared/python`](../../packages/shared/python), the same code `scripts/analyze.py` uses. The rules follow [`incidents-analysis/nexova-BRIEFING.md`](../../incidents-analysis/nexova-BRIEFING.md).
 
 ## Run it
 
@@ -34,7 +34,8 @@ services/api/
   main.py            FastAPI app, CORS, routers, seeds an empty directory on startup
   config.py          Settings from environment variables / .env (JWT secret, expiry)
   models.py          Pydantic models (Supplier, SupplierCreate, RateUpdate, StatusUpdate)
-  database.py        TinyDB initialisation (data/suppliers.json, data/auth.json)
+  database.py        TinyDB initialisation (data/suppliers.json, data/auth.json, data/incidents.json)
+  errors.py          400 field errors for the incident manager, generic 500 for any crash
   seed.py            Loads the BRIEFING suppliers: `uv run seed`
   create_admin.py    Creates or promotes an admin: `uv run create-admin`
   auth/
@@ -49,6 +50,11 @@ services/api/
     profiles.py      /profiles/me and /profiles/{user_id}
     suppliers.py     Supplier directory endpoints (protected)
     incidents.py     Incident analysis endpoints (protected)
+    incident_manager.py  Incident manager endpoints (protected)
+  incidents/
+    models.py        Incident, IncidentCreate, StatusChange, Summary
+    service.py       Service layer: create, list with filters, get, change status, summary
+    seed.py          Loads the historical CSV, skipping invalid rows and rows already imported
   tests/             pytest suite
 ```
 
@@ -251,10 +257,58 @@ The sample file `scripts/incidents-nexova.csv` is the synthetic test file provid
 
 `customer_email` is checked (it must contain `@`) but is never returned, logged or exported. Invalid records are reported by `ticket_id` and row number only.
 
+## Centralized incident manager
+
+One place for every incident, whether a client, a branch or an internal team reported it. Stored in TinyDB (`INCIDENTS_DB_PATH`, default data/incidents.json) until the Postgres milestone. The allowed values and the lifecycle rules live in `packages/shared/python/incident_analyzer/manager.py`, shared with the seed script.
+
+### Model
+
+| Field | Rule |
+| --- | --- |
+| `id` | Set by the system |
+| `title` | Required, 120 characters max |
+| `description` | Required |
+| `category` | `technical_failure`, `process_error`, `client_complaint`, `candidate_issue`, `staff_issue`, `sla_breach`, `data_quality`, `other` |
+| `status` | `open` (always at creation), `in_progress`, `resolved`, `discarded` |
+| `origin` | `customer`, `branch`, `internal` |
+| `branch` | `central`, `valencia_operations`, `miami_office`, `remote`. Required for every incident: the office it belongs to, or the office that reported it when `origin` is `branch` |
+| `created_at`, `updated_at` | Set by the system (UTC) |
+
+Lifecycle: `open` → `in_progress` or `discarded`; `in_progress` → `resolved` or `discarded`. `resolved` and `discarded` are final.
+
+### Endpoints (login required)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `POST` | `/api/incidents` | Register an incident. `201` with the stored incident |
+| `GET` | `/api/incidents` | List, newest first. Optional filters: `status`, `origin`, `branch`, `category` |
+| `GET` | `/api/incidents/{id}` | One incident, `404` if it doesn't exist |
+| `PATCH` | `/api/incidents/{id}/status` | `{"status": "in_progress"}`. `400` if the move isn't allowed |
+| `GET` | `/api/incidents/summary` | Totals by status, category, origin and branch. Every value is listed, with `0` when empty |
+
+### Errors
+
+Bad input on these routes is `400`, naming each field:
+
+```json
+{"detail": {"message": "Please check the highlighted fields.",
+            "errors": [{"field": "branch", "message": "Branch is required."}]}}
+```
+
+Any unexpected failure anywhere in the API is `500` with `Something went wrong on our side. Please try again in a moment.` The details go to the server log only.
+
+### Load the history
+
+```bash
+uv run python ../../scripts/seed_incidents.py ../../scripts/incidents-nexova.csv
+```
+
+Each row is checked with the analyzer's rules. The 4 invalid rows are listed by line and ticket and skipped. Valid rows are mapped (`OPEN` → `open`, `CLOSED` → `resolved`, `DISCARDED` → `discarded`; `TECHNICAL`/`ACCESS` → `technical_failure`, `BILLING`/`HR_QUERY` → `process_error`, `COMPLAINT` → `client_complaint`), with origin `customer` and branch `central`. The ticket id is kept in a separate `seed_imports` table, so running the script again inserts nothing. Result: 96 incidents, open 27 / resolved 56 / discarded 13, technical failure 49 / process error 35 / client complaint 12. Customer emails are never stored.
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-100 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, that CORS allows every method the frontends use, and the whole reset flow: same `200` for known and unknown emails, the email and its link, one-time tokens, expiry, forged and wrong-type tokens, sessions ending after a reset or change, the rate limit, the link origin check, and the Resend call. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
+124 tests. The incident manager tests cover login on every route, system-set fields, `400` with the field name for each missing or invalid value, the 120-character title, `404`s, every allowed and refused status move, the filters, the zero-filled summary, the seed totals and that a second seed adds nothing, and the generic `500`. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, that CORS allows every method the frontends use, and the whole reset flow: same `200` for known and unknown emails, the email and its link, one-time tokens, expiry, forged and wrong-type tokens, sessions ending after a reset or change, the rate limit, the link origin check, and the Resend call. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.

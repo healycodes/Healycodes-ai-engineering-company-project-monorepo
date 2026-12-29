@@ -38,6 +38,8 @@ Screenshots: [`docs/screenshots/`](./docs/screenshots/).
 | `/matching` | Candidates ranked for a chosen vacancy (`?vacancy=V-2024-0892`), with a points breakdown and reasons for every score | `rankCandidatesForVacancy`, `explainCandidateScore`, `filterCandidatesBySkills`, `validateVacancy` |
 | `/checks` | Candidate rules run live while you edit a record, and the validation result of every stored candidate and vacancy | `validateCandidate`, `validateVacancy` |
 | `/suppliers` | Supplier directory for Patricia Solís: filter by country and category without reloading, register a supplier (client-side checks + API errors shown), edit the monthly rate inline, suspend or reactivate per row, active/suspended badges, renewals within 60 days highlighted | `GET/POST /suppliers`, `PATCH /suppliers/{id}/rate`, `PATCH /suppliers/{id}/status` in [`services/api`](../../services/api/README.md) |
+| `/incident-manager` | Incident manager: every incident in one list, newest first, filtered by status, origin and branch. Change status inline (only the allowed moves; reverts with a message if saving fails). Summary panel by status, category, origin and branch, which fails on its own without breaking the list. Loading, error-with-retry and empty states | `GET /api/incidents`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary` |
+| `/incident-manager/new` | Register an incident: all fields required and checked before sending, branch highlighted when the origin is a branch, errors next to each field (from the browser or the API), button disabled while saving, form cleared with a confirmation | `POST /api/incidents` |
 | `/incidents` | Incident analysis for Customer Support: upload the helpdesk CSV (drag and drop or file picker), see totals, invalid records by rule, breakdown by category and status, satisfaction index, and download `results.csv` | `POST /api/incidents/analyze`, `GET /api/incidents/results/export` in [`services/api`](../../services/api/README.md) |
 
 ## Business rules it respects
@@ -79,7 +81,7 @@ npm run typecheck
 npm run build
 ```
 
-Then, with `services/api` running: open `/` without a session (you land on `/login`), register, open `/`, `/candidates`, `/matching`, `/checks`, `/suppliers`, `/incidents` and `/account/profile`, log out, and confirm the browser console has no errors.
+Then, with `services/api` running: open `/` without a session (you land on `/login`), register, open `/`, `/candidates`, `/matching`, `/checks`, `/suppliers`, `/incident-manager`, `/incidents` and `/account/profile`, log out, and confirm the browser console has no errors.
 
 ## Not yet
 
