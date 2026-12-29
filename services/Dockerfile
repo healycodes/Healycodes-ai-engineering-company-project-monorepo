@@ -1,0 +1,28 @@
+# Nexova API (services/api) for development: FastAPI with --reload.
+#
+# Built from the repository root so the image can include the shared Python package:
+#   docker build -f services/Dockerfile .
+# docker compose does this for you (see docker-compose.yml).
+
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_SYSTEM_PYTHON=1
+
+RUN pip install --no-cache-dir uv
+
+# Same folder layout as the repository, so the editable path in requirements.txt
+# (../../packages/shared/python, relative to services/api) points at the right place.
+WORKDIR /repo/services/api
+COPY packages/shared/python /repo/packages/shared/python
+COPY services/requirements.txt /repo/services/requirements.txt
+RUN uv pip install --no-cache -r /repo/services/requirements.txt
+
+COPY services/api /repo/services/api
+# The seed script and its synthetic CSV, to load the incident history inside the container.
+COPY scripts/seed_incidents.py scripts/incidents-nexova.csv /repo/scripts/
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

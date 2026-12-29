@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/bullet-proof-tests`: AUTH-088. Auth tests reorganised into one module per endpoint (happy path, edge cases, failure modes), `TESTING.md`, pytest-cov, Jest for the backoffice helpers, and two password bugs fixed.
+Branch `feature/containerization`: ticket #infra-40. `docker compose up` runs the website, backoffice and API with hot reloading; `docker-compose.prod.yml` runs the same images in production on the VPS.
 
 ## Done
 
@@ -26,6 +26,7 @@ Branch `feature/bullet-proof-tests`: AUTH-088. Auth tests reorganised into one m
 | Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/(app)/suppliers/` |
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
+| Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -64,6 +65,7 @@ Branch `feature/bullet-proof-tests`: AUTH-088. Auth tests reorganised into one m
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |
 | 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
 | 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |
 | 2026-12-22 | `feature/password-reset` | Forgot, reset and change password (API and both internal apps), Resend email, 23 new tests (100 total) |

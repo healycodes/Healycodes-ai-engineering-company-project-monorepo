@@ -1,0 +1,66 @@
+# Nexova development stack: `docker compose up` from the repository root.
+#
+#   ui   website on http://localhost:3000 and backoffice on http://localhost:3001 (next dev, hot reload)
+#   api  FastAPI on http://localhost:8000 (uvicorn --reload)
+#
+# Every setting comes from .env at the repository root (copy .env.example). Nothing secret lives here.
+# Inside the Docker network the services reach each other by name: the backoffice's server
+# forwards /backend/... to http://api:8000.
+
+name: nexova
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    env_file:
+      - path: .env
+        required: true
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      # Source code from your machine, so --reload picks up every save.
+      - ./services/api:/repo/services/api
+      - ./packages/shared/python:/repo/packages/shared/python
+      - ./scripts:/repo/scripts:ro
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: uis/Dockerfile
+    environment:
+      API_INTERNAL_URL: ${API_INTERNAL_URL}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      WATCHPACK_POLLING: ${WATCHPACK_POLLING:-true}
+    ports:
+      - "${WEBSITE_PORT:-3000}:3000"
+      - "${BACKOFFICE_PORT:-3001}:3001"
+    volumes:
+      # Source code from your machine, so next dev hot-reloads every save.
+      - ./uis/website:/repo/uis/website
+      - ./uis/backoffice:/repo/uis/backoffice
+      - ./packages/shared:/repo/packages/shared
+      # Keep the container's own node_modules and build cache, not the ones on your machine.
+      - /repo/uis/website/node_modules
+      - /repo/uis/backoffice/node_modules
+      - /repo/uis/website/.next
+      - /repo/uis/backoffice/.next
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - nexova-net
+    restart: unless-stopped
+
+networks:
+  nexova-net:
+    name: nexova-net

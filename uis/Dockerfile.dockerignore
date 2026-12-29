@@ -1,0 +1,13 @@
+# Build context is the repository root (see docker-compose.yml): send only what the UI image needs.
+*
+!packages/shared/
+!uis/start.sh
+!uis/website/
+!uis/backoffice/
+**/node_modules
+**/.next
+**/.env*
+**/*.log
+**/coverage
+**/tsconfig.tsbuildinfo
+packages/shared/python/

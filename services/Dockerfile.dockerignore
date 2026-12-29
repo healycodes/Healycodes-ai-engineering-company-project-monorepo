@@ -1,0 +1,15 @@
+# Build context is the repository root (see docker-compose.yml): send only what the API image needs.
+*
+!services/requirements.txt
+!services/api/
+!packages/shared/python/
+!scripts/seed_incidents.py
+!scripts/incidents-nexova.csv
+**/__pycache__
+**/*.pyc
+**/.env*
+**/tests/
+**/*.log
+**/.venv
+**/.pytest_cache
+**/data/*.json
