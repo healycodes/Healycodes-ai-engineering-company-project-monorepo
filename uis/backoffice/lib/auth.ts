@@ -129,6 +129,13 @@ async function readError(res: Response): Promise<ApiError> {
   }
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return new ApiError(detail, res.status);
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    // { message, errors: [{ field, message }] } from the incident manager
+    const d = detail as { message?: string; errors?: { field: string; message: string }[] };
+    const fields: Record<string, string> = {};
+    for (const e of d.errors ?? []) fields[e.field] ??= e.message;
+    return new ApiError(d.message ?? "Please fix the highlighted fields.", res.status, fields);
+  }
   if (Array.isArray(detail)) {
     const fields: Record<string, string> = {};
     for (const item of detail as { loc?: (string | number)[]; msg?: string }[]) {

@@ -18,6 +18,6 @@ Needs only Python 3.10+, no installs. At the end it asks `Export results to CSV?
 
 Customer emails are never printed or exported. Invalid records are listed by `ticket_id` and row only.
 
-The logic lives in [`packages/incident-analyzer`](../packages/incident-analyzer) and is shared with `services/api`.
+The logic lives in [`packages/shared/python`](../packages/shared/python) and is shared with `services/api`.
 
 > _Spanish version: [README.es.md](./README.es.md)._

@@ -1,12 +1,12 @@
 # Progress
 
-Last updated: 2026-12-21
+Last updated: 2026-12-29
 
 The current state of development, what comes next, known issues and open questions. Update this file in every change that alters the state of the project (see step 4 of the delivery workflow in [`AGENTS.md`](../AGENTS.md)).
 
 ## Current focus
 
-Branch `feature/password-reset`: AUTH-03. `POST /auth/forgot-password`, `/auth/reset-password` and `/auth/change-password` in `services/api`, reset emails through Resend, and `/forgot-password`, `/reset-password`, `/account/change-password` in the backoffice and the tracker.
+Branch `feature/incident-manager` (built on `feature/password-reset`): the centralized incident manager. Incident model and lifecycle, `/api/incidents` CRUD, filters and summary, the CSV seed script, and the backoffice `/incident-manager` pages.
 
 ## Done
 
@@ -19,11 +19,12 @@ Branch `feature/password-reset`: AUTH-03. `POST /auth/forgot-password`, `/auth/r
 | Internal backoffice with its own layout: dashboard, candidate explorer, vacancy matching with score reasons, data checks | `uis/backoffice/` |
 | Milestone 2 domain models and business logic, moved from PR #1's root `src/` and tested | `packages/shared/` |
 | Talent Pipeline Tracker for selection consultants (list, filters, detail, notes, create, edit) | `uis/talent-pipeline-tracker/` |
-| Incident File Analyzer: CSV validation and metrics (100 rows → 96 valid, 4 invalid, average satisfaction 3.84), console script with CSV export, `POST /api/incidents/analyze` and `GET /api/incidents/results/export`, backoffice upload page. Customer emails never leave the analysis | `scripts/analyze.py`, `packages/incident-analyzer/`, `services/api/`, `uis/backoffice/app/(app)/incidents/` |
+| Incident File Analyzer: CSV validation and metrics (100 rows → 96 valid, 4 invalid, average satisfaction 3.84), console script with CSV export, `POST /api/incidents/analyze` and `GET /api/incidents/results/export`, backoffice upload page. Customer emails never leave the analysis | `scripts/analyze.py`, `packages/shared/python/`, `services/api/`, `uis/backoffice/app/(app)/incidents/` |
 | Password reset and change (AUTH-03): one-time, short-lived reset links (signed JWT plus a hashed server-side record), always-`200` forgot-password, `password_changed_at` ends older sessions and links, Resend email (log fallback without a key), pages in both internal apps | `services/api/emailer.py`, `services/api/routes/auth.py`, `uis/backoffice/app/(auth)/reset-password/` |
 | Frontend authentication (AUTH-02): login, register and profile pages, client route guard (`RequireAuth`), token in `localStorage`, `Authorization: Bearer` on every call to `services/api`, `401` → `/login`, logout in both internal apps; the website untouched | `uis/backoffice/app/(auth)/`, `uis/backoffice/lib/auth.ts`, `uis/talent-pipeline-tracker/lib/session.ts` |
 | Authentication (AUTH-01): `/auth/login`, `/auth/token`, `/auth/me`; `/users` CRUD (register public, rest protected); `/profiles/me` and `/profiles/{user_id}`; roles `admin` / `manager` / `user`; `get_current_user`; 8 supplier and incident routes protected; `uv run create-admin` | `services/api/auth/`, `services/api/users/`, `services/api/routes/` |
 | Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/(app)/suppliers/` |
+| Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -33,7 +34,8 @@ Branch `feature/password-reset`: AUTH-03. `POST /auth/forgot-password`, `/auth/r
 
 ## Next steps
 
-1. Merge the password reset PR after testing a real email with `RESEND_API_KEY`.
+1. Merge the password reset PR after testing a real email with `RESEND_API_KEY`, then the incident manager PR.
+2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
@@ -62,11 +64,12 @@ Branch `feature/password-reset`: AUTH-03. `POST /auth/forgot-password`, `/auth/r
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |
 | 2026-12-22 | `feature/password-reset` | Forgot, reset and change password (API and both internal apps), Resend email, 23 new tests (100 total) |
 | 2026-12-22 | `feature/auth-frontend` | Login, register and profile pages plus a client route guard in the backoffice and the tracker; token sent to `services/api`; `401` ends the session; CORS now allows `PUT` and the tracker's port 3002 |
 | 2026-12-22 | `feature/auth-api` | Added JWT auth (users, profiles, login, `get_current_user`), protected the supplier and incident routes, 40 new tests (72 total) |
 | 2026-12-21 | `feature/supplier-directory` | Added the TinyDB supplier directory (`models.py`, `database.py`, `seed.py`, `routes/suppliers.py`) with 23 tests and the backoffice `/suppliers` page |
-| 2026-12-21 | `feature/incident-file-analyzer` | Added `scripts/analyze.py`, `packages/incident-analyzer`, the first `services/api` endpoints (incident analysis and export) with 9 tests, and the backoffice `/incidents` page |
+| 2026-12-21 | `feature/incident-file-analyzer` | Added `scripts/analyze.py`, `packages/shared/python`, the first `services/api` endpoints (incident analysis and export) with 9 tests, and the backoffice `/incidents` page |
 | 2026-12-21 | `feature/error-handling-audit` | Merged `main` (PR #2). Dropped the old static site files and `404.html`; ported their error handling to `uis/website` (`not-found.tsx`, `error.tsx`, contact form error alert and focus) |
 | 2026-12-16 | `feature/website-nextjs-backoffice` | Rebuilt `uis/website/` in Next.js + TypeScript, created `uis/backoffice/`, moved PR #1 domain code to `packages/shared/` with tests, corrected the website SLA claims, updated docs and rules |
 | 2026-12-03 | `feature/agent-memory-bank` | Added `memory-bank/`, `AGENTS.md`, `.agents/rules/` and the `update-memory-bank` skill. Adopted `BRIEFING.md`. Moved the public site to `uis/website/`. Added a root `.gitignore` |
