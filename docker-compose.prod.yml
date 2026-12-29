@@ -1,0 +1,24 @@
+# Production override for the VPS. Use it together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Differences from development: no source-code mounts (the code baked into the image runs),
+# no --reload, Next.js apps built once and served with `next start`, containers restart on reboot.
+# Production values (secret, URLs) live in .env on the VPS, never in Git.
+
+services:
+  api:
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    volumes: !reset
+      # Only the TinyDB files, so users and incidents survive a rebuild.
+      - api-data:/repo/services/api/data
+    restart: always
+
+  ui:
+    environment:
+      UI_MODE: production
+      WATCHPACK_POLLING: "false"
+    volumes: !reset []
+    restart: always
+
+volumes:
+  api-data:

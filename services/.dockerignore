@@ -1,0 +1,10 @@
+# Used when building with services/ as the context. docker compose builds from the
+# repository root and reads services/Dockerfile.dockerignore instead.
+**/__pycache__
+**/*.pyc
+**/.env*
+**/tests/
+**/*.log
+**/.venv
+**/.pytest_cache
+**/data/*.json

@@ -1,0 +1,7 @@
+# Used when building with uis/ as the context. docker compose builds from the
+# repository root and reads uis/Dockerfile.dockerignore instead.
+**/node_modules
+**/.next
+**/.env*
+**/*.log
+**/coverage
