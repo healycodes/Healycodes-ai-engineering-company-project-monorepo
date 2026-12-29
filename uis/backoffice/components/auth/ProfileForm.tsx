@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Card";
 import { ApiError, updateMyProfile } from "@/lib/auth";
@@ -72,6 +73,9 @@ export function ProfileForm() {
           </div>
         </dl>
         <p className="mt-4 text-xs text-slate-500">Email and role belong to your account. Name and contact details are your profile.</p>
+        <Link href="/account/change-password" className="mt-4 inline-block text-sm font-medium text-indigo-600 hover:underline">
+          Change password
+        </Link>
       </Card>
     </div>
   );

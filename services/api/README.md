@@ -68,6 +68,7 @@ Stateless JWT authentication. No sessions and no cookies.
 | `JWT_SECRET_KEY`              | none (required)  | Signs the tokens. Keep it in `.env` |
 | `JWT_ALGORITHM`               | `HS256`          | Signing algorithm                |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30`             | Token lifetime                   |
+| `RESEND_API_KEY` and others   | see below        | Password reset emails            |
 | `AUTH_DB_PATH`                | `data/auth.json` | TinyDB file for users and profiles |
 
 ### Endpoints
@@ -89,6 +90,38 @@ Stateless JWT authentication. No sessions and no cookies.
 
 The last admin can't be deleted, demoted or disabled (`409`), so the system is never left without one.
 
+### Password reset and change
+
+| Method | Path | Auth | Body | Result |
+| ------ | ---- | ---- | ---- | ------ |
+| `POST` | `/auth/forgot-password` | — | `{"email"}` | Always `200` with *"If that address is registered, you'll receive a link shortly."*, registered or not. For a registered, active account it emails a reset link |
+| `POST` | `/auth/reset-password` | — | `{"token", "new_password"}` | `200` and the password changes. `400` for an invalid, expired or already-used token |
+| `POST` | `/auth/change-password` | ✓ | `{"current_password", "new_password"}` | `200` with a fresh token. `400` if the current password is wrong (or the new one is the same) |
+
+How the reset token is kept safe:
+
+- It is a signed JWT (`type: password_reset`) that expires after `RESET_TOKEN_EXPIRE_MINUTES` (default 30, kept between 15 and 60).
+- Each token also has a server-side record in the TinyDB `password_resets` table (its id stored **hashed**, with expiry and `used_at`). A reset needs that record unused, so **a link works once**. A forged token signed with the right key still fails, because it has no record.
+- A reset or change stores `password_changed_at` on the user. Every reset link and every login session issued before that moment stops working. Using one link cancels the others.
+- `forgot-password` answers before the email is sent (background task), so the response time doesn't reveal whether the address exists. Email errors are logged, never returned. At most 5 links per account per hour; extra requests get the same `200` and no email.
+- The link points back to the frontend that asked (its `Origin`), but only if that origin is in `CORS_ORIGINS`; otherwise it uses `FRONTEND_URL`. An unknown site can't get our emails to link to it.
+
+### Email (Resend)
+
+Reset emails go through [Resend](https://resend.com) with a plain HTTPS call (`emailer.py`). The HTML email is built for phones and includes a plain-text version.
+
+| Variable | Default | Purpose |
+| -------- | ------- | ------- |
+| `RESEND_API_KEY` | empty | Your Resend API key (resend.com → API Keys). **Required to send real emails** |
+| `EMAIL_FROM` | `Nexova <onboarding@resend.dev>` | Sender. The onboarding sender works without a domain |
+| `RESET_TOKEN_EXPIRE_MINUTES` | `30` | Reset link lifetime (15–60) |
+| `FRONTEND_URL` | `http://localhost:3001` | Link base when the request doesn't come from a known frontend |
+
+- With the onboarding sender and no verified domain, Resend only delivers to **the email address of your Resend account**. Register a Nexova user with that address to test.
+- Without `RESEND_API_KEY` nothing is sent: the server prints the email (with the link) in its terminal, which is handy for local testing.
+
+Screenshot of the email on a phone: [`docs/screenshots/reset-email-mobile.png`](./docs/screenshots/reset-email-mobile.png).
+
 ### Protected routes
 
 Every route below needs `Authorization: Bearer <token>`. Without a valid token they return `401` with `WWW-Authenticate: Bearer`:
@@ -105,7 +138,7 @@ The backoffice and the tracker log in through `/auth/login` and send the token o
 
 | Case | Status |
 | ---- | ------ |
-| No token, malformed token, wrong signature, expired token, deleted or disabled account | `401` |
+| No token, malformed token, wrong signature, expired token, deleted or disabled account, or a session from before a password change | `401` |
 | Valid token, but someone else's user or profile, or a non-admin changing `role` / `is_active` | `403` |
 | Wrong email or password at login (same message for both) | `401` |
 | Email already registered | `409` |
@@ -224,4 +257,4 @@ The sample file `scripts/incidents-nexova.csv` is the synthetic test file provid
 uv run pytest
 ```
 
-77 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, and that CORS allows every method the frontends use. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
+100 tests. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, that CORS allows every method the frontends use, and the whole reset flow: same `200` for known and unknown emails, the email and its link, one-time tokens, expiry, forged and wrong-type tokens, sessions ending after a reset or change, the rate limit, the link origin check, and the Resend call. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.

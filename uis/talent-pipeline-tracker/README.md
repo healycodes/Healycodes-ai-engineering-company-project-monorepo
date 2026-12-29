@@ -70,9 +70,12 @@ Every tracker view needs a Nexova staff session. The login comes from `services/
 
 | Route | What it does |
 | --- | --- |
-| `/login` | `POST /auth/login`; the token is stored in `localStorage` (`nexova.tracker.token`) |
+| `/login` | `POST /auth/login`; the token is stored in `localStorage` (`nexova.tracker.token`). Has a **Forgot your password?** link |
 | `/register` | `POST /users` with optional name, phone and address, then `POST /auth/login`. Field-level errors |
 | `/account/profile` | Email and role from `GET /auth/me`; name, phone and address editable through `PUT /profiles/me` |
+| `/forgot-password` | Email form → `POST /auth/forgot-password`. Always shows the same confirmation and disables the form, whether or not the address is registered |
+| `/reset-password` | Opened from the emailed link. Reads `?token=` from the URL, asks for the new password twice, calls `POST /auth/reset-password`, then goes to `/login` with a success message. An invalid, expired or used link shows a clear error and a link back to `/forgot-password` |
+| `/account/change-password` | Current, new and confirmation. Checks the new password and confirmation match before calling `POST /auth/change-password`; shows success or the error (wrong current password). Stores the fresh token, so this session continues while others end. Linked from the profile page |
 
 - `app/(app)/` (the pipeline, candidate pages and profile) is wrapped in `RequireAuth`, a **client** guard: no token → `/login?next=…`, then back to that page after logging in. Middleware can't read `localStorage`, so it is not used.
 - Calls to the Nexova account API (in `lib/api.ts`) send `Authorization: Bearer <token>`. A `401` clears the token and redirects to `/login`.

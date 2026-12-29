@@ -24,6 +24,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 
 | Decision | Where it is recorded |
 | --- | --- |
+| Email provider: Resend over plain HTTPS (`httpx`), no SDK. Chosen because it works without a verified domain during development | `services/api/README.md` |
 | Frontend sessions: JWT in `localStorage`, checked by a client guard (`RequireAuth`) because middleware can't read `localStorage`; the token is only sent to `services/api`, never to the 4Geeks tracker API | `uis/backoffice/README.md`, `uis/talent-pipeline-tracker/README.md` |
 | Stateless JWT auth only (no sessions or cookies). Users and profiles live in TinyDB only, also after Postgres is added; other tables store the TinyDB user id as `user_uuid`. Passwords hashed with `libpass` bcrypt (`bcrypt` is listed explicitly because the `libpass[bcrypt]` extra does not install it in 1.9.6) | `services/api/README.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
@@ -71,4 +72,8 @@ Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. O
 | `SEED_ON_STARTUP` | `services/api` | `true` |
 | `JWT_SECRET_KEY` | `services/api` | Required, no default. Kept in the git-ignored `.env` next to `services/api/.env.example` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `services/api` | `30` |
+| `RESEND_API_KEY` | `services/api` | Resend API key for password reset emails. Empty = the email is printed in the server log instead |
+| `EMAIL_FROM` | `services/api` | `Nexova <onboarding@resend.dev>` (works without a domain; only delivers to the Resend account's own address) |
+| `RESET_TOKEN_EXPIRE_MINUTES` | `services/api` | `30` (kept between 15 and 60) |
+| `FRONTEND_URL` | `services/api` | `http://localhost:3001`: reset link base when the request's origin isn't a known frontend |
 | `AUTH_DB_PATH` | `services/api` | TinyDB file for users and profiles, default data/auth.json inside the service (git-ignored, created on first use) |

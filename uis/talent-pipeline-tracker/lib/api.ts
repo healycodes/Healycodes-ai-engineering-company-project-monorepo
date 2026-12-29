@@ -281,3 +281,33 @@ export const updateMyProfile = (input: ProfileInput) =>
       address: input.address.trim() || null,
     }),
   });
+
+// Password reset and change (Nexova account API) -----------------------------
+
+/** Always resolves with the same message for any well-formed email (no account enumeration). */
+export async function forgotPassword(email: string): Promise<string> {
+  const { message } = await accountRequest<{ message: string }>(
+    "/auth/forgot-password",
+    { method: "POST", body: JSON.stringify({ email: email.trim() }) },
+    false,
+  );
+  return message;
+}
+
+/** Uses the one-time token from the emailed link. 400 = invalid, expired or already used. */
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await accountRequest(
+    "/auth/reset-password",
+    { method: "POST", body: JSON.stringify({ token, new_password: newPassword }) },
+    false,
+  );
+}
+
+/** Ends older sessions; the API returns a fresh token for this one. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { access_token } = await accountRequest<TokenResponse>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  setToken(access_token);
+}

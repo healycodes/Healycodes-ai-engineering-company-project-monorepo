@@ -83,3 +83,31 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int = Field(..., description="Seconds until the token expires")
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(..., min_length=10)
+    new_password: str = PASSWORD_RULE
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(..., min_length=1)
+    new_password: str = PASSWORD_RULE
+
+
+class Message(BaseModel):
+    message: str
+
+
+class PasswordChanged(Token):
+    """The old sessions end with the change, so a fresh token is returned for this one."""
+
+    message: str

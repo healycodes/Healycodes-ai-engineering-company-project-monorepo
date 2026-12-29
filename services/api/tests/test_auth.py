@@ -194,7 +194,10 @@ def test_user_can_manage_own_credentials_and_profile(client):
     assert client.get(f"/users/{uid}", headers=headers).status_code == 200
     assert client.put(f"/users/{uid}", json={"email": "own2@nexova.dev"}, headers=headers).json()["email"] == "own2@nexova.dev"
     assert client.put(f"/users/{uid}", json={"password": "new-password-9"}, headers=headers).status_code == 200
-    assert client.post("/auth/login", json={"email": "own2@nexova.dev", "password": "new-password-9"}).status_code == 200
+    login = client.post("/auth/login", json={"email": "own2@nexova.dev", "password": "new-password-9"})
+    assert login.status_code == 200
+    # A password change ends earlier sessions, so continue with the new token.
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     updated = client.put("/profiles/me", json={"name": "Owen", "phone": "555", "address": "Miami"}, headers=headers).json()
     assert (updated["name"], updated["phone"], updated["address"]) == ("Owen", "555", "Miami")
     assert client.get("/profiles/me", headers=headers).json()["name"] == "Owen"
@@ -261,3 +264,20 @@ def test_cors_allows_every_method_the_frontend_uses(client, method):
     })
     assert res.status_code == 200, method
     assert res.headers["access-control-allow-origin"] == "http://localhost:3001"
+
+
+def test_old_token_does_not_open_a_new_account_with_the_same_id(client):
+    """TinyDB can reuse a deleted user's id. A token from before the new account was created must not work."""
+    from config import get_settings
+
+    first = register_and_login(client, "first@nexova.dev")
+    user_id = me_id(client, first)
+    issued = datetime.now(timezone.utc) - timedelta(minutes=5)  # the first user logged in 5 minutes ago
+    old_token = jwt.encode({"sub": str(user_id), "role": "user", "type": "access", "iat": issued,
+                            "exp": issued + timedelta(minutes=30)}, get_settings().jwt_secret_key, algorithm="HS256")
+    assert client.delete(f"/users/{user_id}", headers=first).status_code == 204
+    database.close_db()  # server restart: TinyDB counts ids from the highest one left
+
+    second = register_and_login(client, "second@nexova.dev")
+    assert me_id(client, second) == user_id  # same id, different person
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {old_token}"}).status_code == 401

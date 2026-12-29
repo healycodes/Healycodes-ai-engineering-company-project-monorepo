@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from jose import ExpiredSignatureError, JWTError, jwt
@@ -43,8 +45,8 @@ class TokenError(Exception):
     """The token is missing, malformed, tampered with or expired."""
 
 
-def decode_access_token(token: str) -> int:
-    """Return the user id from a valid token, or raise TokenError."""
+def decode_access_token(token: str) -> tuple[int, int]:
+    """Return (user id, issued-at seconds) from a valid access token, or raise TokenError."""
     settings = get_settings()
     try:
         claims = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
@@ -55,6 +57,40 @@ def decode_access_token(token: str) -> int:
     if claims.get("type") != "access":
         raise TokenError("Invalid token.")
     try:
-        return int(claims["sub"])
+        return int(claims["sub"]), int(claims.get("iat", 0))
     except (KeyError, TypeError, ValueError) as exc:
         raise TokenError("Invalid token.") from exc
+
+
+# ----------------------------------------------------------------- password reset tokens
+
+def hash_token_id(jti: str) -> str:
+    """Reset token ids are stored hashed, so a database leak can't be turned into reset links."""
+    return hashlib.sha256(jti.encode()).hexdigest()
+
+
+def create_reset_token(user_id: int) -> tuple[str, str, datetime]:
+    """Short-lived signed JWT for one password reset. Returns (token, jti, expires_at)."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=settings.reset_token_expire_minutes)
+    jti = secrets.token_urlsafe(24)
+    claims = {"sub": str(user_id), "type": "password_reset", "jti": jti, "iat": now, "exp": expires}
+    return jwt.encode(claims, settings.jwt_secret_key, algorithm=settings.jwt_algorithm), jti, expires
+
+
+def decode_reset_token(token: str) -> tuple[int, str, int]:
+    """Return (user id, jti, issued-at) from a valid reset token, or raise TokenError."""
+    settings = get_settings()
+    try:
+        claims = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+    except ExpiredSignatureError as exc:
+        raise TokenError("This reset link has expired. Request a new one.") from exc
+    except JWTError as exc:
+        raise TokenError("This reset link is not valid. Request a new one.") from exc
+    if claims.get("type") != "password_reset" or not claims.get("jti"):
+        raise TokenError("This reset link is not valid. Request a new one.")
+    try:
+        return int(claims["sub"]), str(claims["jti"]), int(claims.get("iat", 0))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise TokenError("This reset link is not valid. Request a new one.") from exc

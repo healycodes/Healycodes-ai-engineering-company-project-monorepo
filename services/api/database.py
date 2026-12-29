@@ -59,6 +59,11 @@ def profiles_table():
     return get_auth_db().table("profiles")
 
 
+def password_resets_table():
+    """One row per reset link: hashed token id, user, expiry and when it was used."""
+    return get_auth_db().table("password_resets")
+
+
 def close_db() -> None:
     for _, db in _open.values():
         db.close()

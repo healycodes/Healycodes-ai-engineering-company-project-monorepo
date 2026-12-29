@@ -77,3 +77,10 @@ export function logout(): void {
   clearToken();
   window.location.replace("/login");
 }
+
+/** Same password rules as the API: 8 to 72 characters. */
+export function passwordProblem(password: string): string | undefined {
+  if (password.length < 8) return "Use at least 8 characters.";
+  if (password.length > 72) return "Use 72 characters or fewer.";
+  return undefined;
+}
