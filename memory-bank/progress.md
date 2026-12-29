@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/incident-manager` (built on `feature/password-reset`): the centralized incident manager. Incident model and lifecycle, `/api/incidents` CRUD, filters and summary, the CSV seed script, and the backoffice `/incident-manager` pages.
+Branch `feature/bullet-proof-tests`: AUTH-088. Auth tests reorganised into one module per endpoint (happy path, edge cases, failure modes), `TESTING.md`, pytest-cov, Jest for the backoffice helpers, and two password bugs fixed.
 
 ## Done
 
@@ -25,6 +25,7 @@ Branch `feature/incident-manager` (built on `feature/password-reset`): the centr
 | Authentication (AUTH-01): `/auth/login`, `/auth/token`, `/auth/me`; `/users` CRUD (register public, rest protected); `/profiles/me` and `/profiles/{user_id}`; roles `admin` / `manager` / `user`; `get_current_user`; 8 supplier and incident routes protected; `uv run create-admin` | `services/api/auth/`, `services/api/users/`, `services/api/routes/` |
 | Supplier Directory: Pydantic models (status and category enums, rate > 0, EUR for Spain / USD for USA, system-set `updated_at`), TinyDB storage, idempotent seeder, CRUD with country/category filters, rate and status updates, backoffice page with filters, form, inline rate edit, suspend/activate and 60-day renewal highlight | `services/api/`, `uis/backoffice/app/(app)/suppliers/` |
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
+| Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -34,7 +35,6 @@ Branch `feature/incident-manager` (built on `feature/password-reset`): the centr
 
 ## Next steps
 
-1. Merge the password reset PR after testing a real email with `RESEND_API_KEY`, then the incident manager PR.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
@@ -64,6 +64,7 @@ Branch `feature/incident-manager` (built on `feature/password-reset`): the centr
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
 | 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |
 | 2026-12-22 | `feature/password-reset` | Forgot, reset and change password (API and both internal apps), Resend email, 23 new tests (100 total) |
 | 2026-12-22 | `feature/auth-frontend` | Login, register and profile pages plus a client route guard in the backoffice and the tracker; token sent to `services/api`; `401` ends the session; CORS now allows `PUT` and the tracker's port 3002 |

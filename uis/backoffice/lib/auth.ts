@@ -264,9 +264,11 @@ export async function changePassword(currentPassword: string, newPassword: strin
   setToken(access_token);
 }
 
-/** Same rules as the API: 8 to 72 characters. */
+/** Same rules as the API: 8 to 72 characters, and no more than 72 bytes. */
 export function passwordProblem(password: string): string | undefined {
   if (password.length < 8) return "Use at least 8 characters.";
   if (password.length > 72) return "Use 72 characters or fewer.";
+  // bcrypt reads at most 72 bytes; accented letters and emoji take 2 to 4 bytes each.
+  if (new TextEncoder().encode(password).length > 72) return "Too long: use fewer accented letters or emoji.";
   return undefined;
 }

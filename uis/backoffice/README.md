@@ -81,6 +81,13 @@ npm run typecheck
 npm run build
 ```
 
+Unit tests for the helpers in `lib/` (Jest, see [`TESTING.md`](../../TESTING.md)):
+
+```bash
+npm test
+npm run test:coverage
+```
+
 Then, with `services/api` running: open `/` without a session (you land on `/login`), register, open `/`, `/candidates`, `/matching`, `/checks`, `/suppliers`, `/incident-manager`, `/incidents` and `/account/profile`, log out, and confirm the browser console has no errors.
 
 ## Not yet

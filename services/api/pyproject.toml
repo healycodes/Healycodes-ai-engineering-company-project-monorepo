@@ -22,7 +22,11 @@ seed = "seed:main"
 create-admin = "create_admin:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "pytest-cov>=7.1.0",
+]
 
 [tool.uv.sources]
 incident-analyzer = { path = "../../packages/shared/python", editable = true }
@@ -36,4 +40,13 @@ only-include = ["main.py", "config.py", "emailer.py", "errors.py", "incidents", 
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "tests"]
+
+[tool.coverage.run]
+source = ["auth", "users", "routes", "incidents", "emailer", "config", "errors", "models", "database", "seed"]
+omit = ["tests/*"]
+data_file = ".pytest_cache/.coverage"  # inside an already git-ignored folder
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

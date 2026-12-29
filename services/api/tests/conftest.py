@@ -34,3 +34,77 @@ def auth_headers():
 
     with TestClient(app) as c:
         return register_and_login(c)
+
+
+# ----------------------------------------------------------------- shared by the auth test modules
+
+SECRET = os.environ["JWT_SECRET_KEY"]
+PASSWORD = "correct-horse-1"
+FORGOT_MESSAGE = "If that address is registered, you'll receive a link shortly."
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """A fresh, empty auth and supplier database for each test."""
+    import database
+    from fastapi.testclient import TestClient
+
+    from main import app
+
+    monkeypatch.setenv("AUTH_DB_PATH", str(tmp_path / "auth.json"))
+    monkeypatch.setenv("SUPPLIERS_DB_PATH", str(tmp_path / "suppliers.json"))
+    database.close_db()
+    with TestClient(app) as c:
+        yield c
+    database.close_db()
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    """Capture emails instead of calling Resend."""
+    import emailer
+
+    sent: list[dict] = []
+    monkeypatch.setattr(emailer, "send_email", lambda to, subject, html, text: sent.append(
+        {"to": to, "subject": subject, "html": html, "text": text}))
+    return sent
+
+
+@pytest.fixture
+def fresh_settings():
+    """Re-read settings from the environment for this test, and again afterwards."""
+    import config
+
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
+
+
+def bearer(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def me_id(client, headers) -> int:
+    return client.get("/auth/me", headers=headers).json()["id"]
+
+
+def make_admin(client, email="admin@nexova.dev", password="admin-pass-123") -> dict:
+    from users import service
+    from users.models import Role, UserCreate
+
+    service.create_user(UserCreate(email=email, password=password), role=Role.ADMIN)
+    return bearer(client.post("/auth/login", json={"email": email, "password": password}).json()["access_token"])
+
+
+def can_login(client, email, password) -> bool:
+    return client.post("/auth/login", json={"email": email, "password": password}).status_code == 200
+
+
+def reset_link(mail: dict) -> str:
+    return next(line for line in mail["text"].splitlines() if "/reset-password?token=" in line).strip()
+
+
+def reset_token(mail: dict) -> str:
+    from urllib.parse import parse_qs, urlparse
+
+    return parse_qs(urlparse(reset_link(mail)).query)["token"][0]
