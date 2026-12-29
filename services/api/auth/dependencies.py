@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
@@ -31,6 +33,9 @@ def get_current_user(token: str | None = Depends(oauth2_scheme)) -> User:
         raise _unauthorized(str(exc)) from exc
     doc = service.get_user_doc(user_id)
     if doc is None:
+        raise _unauthorized("This account no longer exists.")
+    # TinyDB can give a deleted user's id to a new user. A token older than the account belongs to the old one.
+    if issued_at < int(datetime.fromisoformat(doc["created_at"]).timestamp()):
         raise _unauthorized("This account no longer exists.")
     # A password change or reset ends every session that started before it.
     if issued_at < int(doc.get("password_changed_at", 0)):
