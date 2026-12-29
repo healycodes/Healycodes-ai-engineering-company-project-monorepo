@@ -28,6 +28,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Frontend sessions: JWT in `localStorage`, checked by a client guard (`RequireAuth`) because middleware can't read `localStorage`; the token is only sent to `services/api`, never to the 4Geeks tracker API | `uis/backoffice/README.md`, `uis/talent-pipeline-tracker/README.md` |
 | Stateless JWT auth only (no sessions or cookies). Users and profiles live in TinyDB only, also after Postgres is added; other tables store the TinyDB user id as `user_uuid`. Passwords hashed with `libpass` bcrypt (`bcrypt` is listed explicitly because the `libpass[bcrypt]` extra does not install it in 1.9.6) | `services/api/README.md` |
 | Incident manager uses TinyDB (data/incidents.json, git-ignored) until the ORM/Postgres project. Its validation errors are `400` with `{message, errors: [{field, message}]}`; other routes keep FastAPI's `422`. Any unhandled error is a generic `500` | `services/api/errors.py`, `services/api/README.md` |
+| Passwords are never stripped and are limited to 72 bytes (bcrypt's limit), not only 72 characters. Backoffice helpers are tested with Jest (`npm test` in `uis/backoffice`); `packages/shared` keeps `node:test` | `TESTING.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
 | Company briefing is `BRIEFING.md` at the root. `CONTEXT.md` only points to it | `BRIEFING.md`, `CONTEXT.md` |
 | Backend: one FastAPI app at `services/api/` (planned), layered and split by department domain, routes under `/api/v1` | `ARCHITECTURE_PROPOSAL.md`, `systemPatterns.md` |
@@ -53,10 +54,10 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | --- | --- |
 | `uis/talent-pipeline-tracker/**` | `cd uis/talent-pipeline-tracker && npm ci && npm run lint && npm run build` |
 | `uis/website/**` | `cd uis/website && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/application` and an unknown URL (404 page) with no browser console errors |
-| `uis/backoffice/**` | `cd uis/backoffice && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/candidates`, `/matching`, `/checks`, `/incidents` and `/suppliers` (with `services/api` running) with no browser console errors |
+| `uis/backoffice/**` | `cd uis/backoffice && npm ci && npm test && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/candidates`, `/matching`, `/checks`, `/incident-manager`, `/incidents` and `/suppliers` (with `services/api` running) with no browser console errors |
 | `packages/shared/**` | `cd packages/shared && npm test`, then run the website and backoffice checks, because both import it |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
-| `services/api/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` |
+| `services/api/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `scripts/analyze.py` | `cd scripts && echo n \| python analyze.py incidents-nexova.csv` must print 100 / 96 / 4 and average 3.84 |
 
 Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. On 2026-12-16 the website and backoffice pass lint, typecheck and build, and `packages/shared` passes its 6 tests.

@@ -308,7 +308,8 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest
+uv run pytest          # 235 tests
+uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 
-124 tests. The incident manager tests cover login on every route, system-set fields, `400` with the field name for each missing or invalid value, the 120-character title, `404`s, every allowed and refused status move, the filters, the zero-filled summary, the seed totals and that a second seed adds nothing, and the generic `500`. The auth tests cover registration (default role, profile created, no role choice, duplicates, validation), that only a bcrypt hash is stored, JSON and form login, the token's `sub` and expiry, `/auth/me`, `401` on every protected route without a token and with malformed, expired, forged or deleted-user tokens, `403` on someone else's user or profile and on self-promotion, admin management, the last-admin guard, that existing routes still work with a token, that CORS allows every method the frontends use, and the whole reset flow: same `200` for known and unknown emails, the email and its link, one-time tokens, expiry, forged and wrong-type tokens, sessions ending after a reset or change, the rate limit, the link origin check, and the Resend call. The supplier tests cover the seed data, no duplicates on re-seed, every filter, each validation rule (status, rate ≤ 0, currency vs country, empty categories, bad email or date, client-sent `updated_at`), 404s, the rate timestamp, delete, and data surviving a restart. The incident tests check that the sample file gives exactly the BRIEFING values (100 / 96 / 4, categories, statuses, average 3.84), that no email appears in any response, and every error case above.
+One module per endpoint, each split into `TestHappyPath`, `TestEdgeCases` and `TestFailureModes`. The test plan, coverage results and the bugs the tests found are in [`TESTING.md`](../../TESTING.md).
