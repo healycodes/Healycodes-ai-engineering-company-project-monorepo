@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/telemetry-capture`: the backoffice and the API send the telemetry events. Nothing is stored yet.
+Branch `feature/pipeline-build`, on top of `feature/telemetry-report` and `feature/pipeline-design`: the weekly business pipeline runs.
 
 ## Done
 
@@ -27,10 +27,14 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
-| Telemetry capture: `track()` service with batches, retries and `sendBeacon`, 24 events from the backoffice and 2 from the API, `POST /telemetry/events` (answers and logs, does not store). Inventory got `product_category`, `programme_id`, `minimum_stock` and `unit_cost` | `uis/backoffice/lib/telemetry.ts`, `uis/backoffice/components/telemetry/`, `services/api/telemetry/`, `services/api/routers/telemetry.py` |
+| Telemetry report: `GET /telemetry/report` with four technical metrics (Pandas) and a 60-second cache, and the System health page | `services/api/telemetry/analysis.py`, `services/api/telemetry/report.py`, `uis/backoffice/app/(app)/telemetry/`, `uis/backoffice/lib/telemetryReport.ts` |
+| Telemetry storage: table `telemetry_events` in Supabase (3 indexes, row level security), each event checked against its allowlist, valid ones saved with one `INSERT` per batch, answer `{received, stored, rejected}`. The frontend did not change | `services/api/telemetry/contract.py`, `services/api/telemetry/service.py`, `services/api/models.py` |
+| Telemetry capture: `track()` service with batches, retries and `sendBeacon`, 24 events from the backoffice and 2 from the API, `POST /telemetry/events`. Inventory got `product_category`, `programme_id`, `minimum_stock` and `unit_cost` | `uis/backoffice/lib/telemetry.ts`, `uis/backoffice/components/telemetry/`, `services/api/telemetry/`, `services/api/routers/telemetry.py` |
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Weekly business performance pipeline (part 2 of 3): Prefect flow with retries, cache and an optional step, idempotent load, execution log, command line and three `/reporting` endpoints | `data/pipelines/pipeline.py`, `data/pipelines/runs.py`, `data/process/weekly_performance.py`, `services/api/reporting/` |
+| Design of the weekly business performance pipeline (part 1 of 3, no code): stages, tables in a new `reporting` schema, idempotency, execution log, Prefect mapping and endpoints | `data/pipelines/PIPELINE_DESIGN.md`, `data/pipelines/nexova-BRIEFING.md` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -40,12 +44,13 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 
 ## Next steps
 
-1. Store the telemetry events: replace the log line in `services/api/telemetry/service.py`, and check each event against `docs/telemetry/event-schemas.json` first.
+1. Start the weekly schedule where the API runs (`pipeline.py --serve`), and set up the alert for failed runs.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
 4. Build the first AI feature for Talent Selection: CV scoring and ranking with explanations, with an evaluation set in `data/eval/`.
+4. Part 3 of the pipeline: subflows, tests and a dashboard on `/reporting`. Section 11 of `data/pipelines/PIPELINE_DESIGN.md` has open points for Elena, Laura and Sergio.
 5. Replace the placeholder testimonials on the website with approved content.
 
 ## Known issues
@@ -70,9 +75,13 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/pipeline-build` | Weekly pipeline with Prefect, `reporting` schema and endpoints. Added `prefect`. The API image includes `data/pipelines` and `data/process`. 38 new API tests (417 total) |
+| 2026-12-30 | `feature/telemetry-report` | Technical report (4 metrics, cache, endpoint) and the System health page. Added `pandas`. 26 new API tests (379 total) and 10 new Jest tests (99 total) |
+| 2026-12-30 | `feature/telemetry-storage` | `telemetry_events` table, per-event validation and bulk insert in `POST /telemetry/events`, 54 new tests (353 total) |
 | 2026-12-30 | `feature/telemetry-capture` | Telemetry service and 24 events in the backoffice, collector endpoint and 2 events in the API, four new inventory columns, unit cost in the entry form, 34 new Jest tests (89 total) and 33 new API tests (299 total) |
 | 2026-12-30 | `feature/telemetry-plan` | `docs/telemetry/`: telemetry plan and event schemas |
 | 2026-12-30 | `feature/inventory-backoffice` | Four inventory views in the backoffice, `lib/inventory.ts`, 18 new Jest tests (55 total) |
+| 2026-12-30 | `feature/pipeline-design` | Design document of the weekly office and programme performance pipeline |
 | 2026-12-29 | `feature/inventory-backend` | Inventory API with SQLModel on Supabase, permanent `uuid` for users, supplier schemas moved to `schemas.py`, 31 new tests (266 total) |
 | 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |
 | 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
