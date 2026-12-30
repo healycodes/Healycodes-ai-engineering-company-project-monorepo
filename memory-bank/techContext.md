@@ -32,6 +32,10 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Docker: one `ui` container (website + backoffice, Node 22 Alpine, `uis/start.sh`) and one `api` container (Python 3.13, `uv pip install -r services/requirements.txt`, generated with `uv export`). Compose builds from the repo root so images include `packages/shared`. The backoffice reaches the API by service name through a Next.js rewrite (`/backend` → `API_INTERNAL_URL=http://api:8000`). `docker-compose.prod.yml` is the VPS override | `docs/containerization.md` |
 | Telemetry: one envelope for every event, `entity_action` names, and a closed allowlist of properties per event (`additionalProperties: false`). No personal data, only the user's `uuid` | `docs/telemetry/telemetry-plan.md` |
 | Telemetry is sent only through `track()` in `uis/backoffice/lib/telemetry.ts`, with no library. The collector `POST /telemetry/events` is public, because failed logins have no token. CORS allows credentials because `sendBeacon` always asks for them; no cookies are used | `uis/backoffice/README.md`, `services/api/README.md` |
+| Telemetry events are saved in Supabase and never changed. Their id is the `eventId`, so a repeated batch is saved once. The allowlists are Pydantic classes in `telemetry/contract.py`, compared with `event-schemas.json` by a test, so no JSON Schema library is needed | `services/api/README.md` |
+| The technical report uses Pandas, after the database has filtered the period and the event types. Its cache is in memory, so each API process has its own | `services/api/README.md` |
+| Business pipelines use Prefect 3 and live in `data/pipelines/`, with pure transformations in `data/process/`. The API imports them and never the other way round. Results and the execution log go to the `reporting` schema. One run at a time, by a unique index, because Supabase's transaction pooler has no session locks | `data/pipelines/PIPELINE_DESIGN.md`, `services/api/README.md` |
+| Scheduled jobs are independent processes started by the system's crontab, never inside FastAPI. Their status and their lock are the `status` column of `job_runs` | `services/job_runner/README.md` |
 | New inventory columns are added on start by `inventory/upgrade.py` (`ADD COLUMN IF NOT EXISTS`), until there are migrations | `services/api/README.md` |
 | Inventory: SQLModel on Supabase (transaction pooler). `current_stock` is always calculated. Tables are made with `create_all()` until migrations are needed, with row level security on. Database tables live in `models.py`, Pydantic schemas in `schemas.py` | `services/api/README.md`, `services/api/inventory/nexova-BRIEFING.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
@@ -47,7 +51,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 
 - **Small team:** six people in technology. Prefer one deployable backend and simple tooling over many moving parts.
 - **Legacy systems stay for now:** HubSpot (CRM), legacy Zendesk (helpdesk), a home-built ATS from the 2010s and Google Workspace. New code integrates with them through an integrations layer instead of replacing them in one go.
-- **Little observability yet:** telemetry events reach the API but are not stored, and there is no centralised logging, so new services must log in a structured way from day one.
+- **Little observability yet:** telemetry events are saved in Supabase and have a technical report, but there are no alerts and no centralised logging, so new services must log in a structured way from day one.
 - **Personal data:** candidate CVs and profiles are treated under GDPR (see `productContext.md`). No real personal data in the repo, in logs or in prompts sent to unapproved services.
 - **Secrets:** only in environment variables. `.env` files are ignored by git. Each app commits a `.env.example`.
 - **Pinned framework versions:** the tracker pins exact `next`, `react` and `react-dom` versions. Upgrades are separate, deliberate changes.
@@ -61,8 +65,10 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `uis/website/**` | `cd uis/website && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/application` and an unknown URL (404 page) with no browser console errors |
 | `uis/backoffice/**` | `cd uis/backoffice && npm ci && npm test && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/candidates`, `/matching`, `/checks`, `/incident-manager`, `/incidents` and `/suppliers` (with `services/api` running) with no browser console errors |
 | `packages/shared/**` | `cd packages/shared && npm test`, then run the website and backoffice checks, because both import it |
+| `data/pipelines/**` or `data/process/**` | `uv run --project services/api python -m pytest tests/pipelines/test_pipeline.py`, from the root |
+| `scripts/nightly_export.py` or `services/job_runner/**` | `uv run --project services/api python -m pytest tests/scripts`, with `TEST_DATABASE_URL` |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
-| `services/api/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
+| `services/api/**`, `data/pipelines/**`, `data/process/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `docker-compose*.yml`, `uis/Dockerfile`, `services/Dockerfile`, `uis/start.sh` | `cp .env.example .env` (set `JWT_SECRET_KEY`), `docker compose up --build`, then open http://localhost:3000, http://localhost:3001 and http://localhost:3001/backend/api/health; edit a file and confirm it reloads |
 | `scripts/analyze.py` | `cd scripts && echo n \| python analyze.py incidents-nexova.csv` must print 100 / 96 / 4 and average 3.84 |
 

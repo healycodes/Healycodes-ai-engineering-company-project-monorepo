@@ -23,6 +23,8 @@ services:
       # Source code from your machine, so --reload picks up every save.
       - ./services/api:/repo/services/api
       - ./packages/shared/python:/repo/packages/shared/python
+      - ./data/pipelines:/repo/data/pipelines:ro
+      - ./data/process:/repo/data/process:ro
       - ./scripts:/repo/scripts:ro
     networks:
       - nexova-net
