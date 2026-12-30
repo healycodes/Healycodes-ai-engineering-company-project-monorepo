@@ -93,7 +93,7 @@ Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. O
 | `DATABASE_URL` | `services/api` | Supabase transaction pooler URI. Empty = `/inventory` answers `503` and the rest works |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `EMBEDDING_MODEL`, `GENERATION_MODEL` | `services/api` | 4Geeks AI gateway. Without the key, `/knowledge/query` answers `503` and the rest works |
 | `QDRANT_URL`, `QDRANT_API_KEY` | `services/api` | `http://localhost:6333`. The key is only for Qdrant Cloud |
-| `AGENT_DB_PATH` | `services/api` | Runs of the support agent. `data/agent.sqlite` |
+| `AGENT_DB_PATH` | `services/api` | Runs of the support agent. A SQLite file, next to the TinyDB ones |
 | `SEED_ON_STARTUP` | `services/api` | `true` |
 | `JWT_SECRET_KEY` | `services/api` | Required, no default. Kept in the git-ignored `.env` next to `services/api/.env.example` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `services/api` | `30` |
