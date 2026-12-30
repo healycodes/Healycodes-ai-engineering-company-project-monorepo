@@ -17,7 +17,8 @@ from sqlalchemy.exc import OperationalError
 from config import get_settings
 from database import create_tables, inventory_configured, suppliers_table
 import errors
-from routers import inventory, telemetry
+from reporting.router import router as reporting_router
+from routers import inventory, knowledge, tasks, telemetry
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
 from telemetry import events as telemetry_events
 
@@ -27,7 +28,7 @@ log = logging.getLogger("nexova.api")
 def start_inventory(with_seed: bool) -> None:
     """Prepare the Supabase tables. The rest of the API still works if Supabase is down."""
     if not inventory_configured():
-        log.warning("DATABASE_URL is not set: /inventory answers 503.")
+        log.warning("DATABASE_URL is not set: /inventory and /telemetry answer 503.")
         return
     try:
         create_tables()
@@ -82,6 +83,9 @@ errors.install(app)
 app.include_router(suppliers.router)
 app.include_router(inventory.router)
 app.include_router(telemetry.router)
+app.include_router(reporting_router)
+app.include_router(tasks.router)
+app.include_router(knowledge.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])

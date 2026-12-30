@@ -10,6 +10,15 @@ body {
   color: var(--color-slate-900);
 }
 
+/* Dark mode, only for the pages that have it (data-dark-ready). The others stay light. */
+@media (prefers-color-scheme: dark) {
+  body:has([data-dark-ready]) {
+    background: var(--color-slate-950);
+    color: var(--color-slate-100);
+    color-scheme: dark;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;

@@ -7,6 +7,6 @@ module.exports = {
   setupFiles: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: { "^@/(.*)$": "<rootDir>/$1" },
   transform: { "^.+\\.tsx?$": ["ts-jest", { tsconfig: { jsx: "react-jsx", esModuleInterop: true } }] },
-  collectCoverageFrom: ["lib/auth.ts", "lib/incidentManager.ts", "lib/suppliers.ts", "lib/inventory.ts", "lib/telemetry.ts"],
+  collectCoverageFrom: ["lib/auth.ts", "lib/incidentManager.ts", "lib/suppliers.ts", "lib/inventory.ts", "lib/telemetry.ts", "lib/telemetryReport.ts", "lib/reporting.ts", "lib/knowledge.ts"],
   coverageThreshold: { global: { lines: 70 } },
 };

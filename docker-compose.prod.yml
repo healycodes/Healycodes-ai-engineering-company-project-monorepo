@@ -13,6 +13,23 @@ services:
       - api-data:/repo/services/api/data
     restart: always
 
+  qdrant:
+    ports: !reset []
+    restart: always
+
+  redis:
+    ports: !reset []
+    restart: always
+
+  worker:
+    volumes: !reset []
+    restart: always
+
+  # Only for development: it shows the tasks to anyone who opens it. Start it with --profile monitoring.
+  flower:
+    volumes: !reset []
+    profiles: ["monitoring"]
+
   ui:
     environment:
       UI_MODE: production
