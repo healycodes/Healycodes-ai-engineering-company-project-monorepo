@@ -149,9 +149,10 @@ async function readError(res: Response): Promise<ApiError> {
 
 /**
  * fetch() for protected API routes: attaches the token and handles 401
- * by clearing the session and redirecting to /login.
+ * by clearing the session and redirecting to /login. `baseUrl` is only for
+ * modules whose API can run at another address (see lib/inventory.ts).
  */
-export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function authFetch(path: string, init: RequestInit = {}, baseUrl = API_URL): Promise<Response> {
   const token = getToken();
   if (!token) {
     sendToLogin();
@@ -161,9 +162,9 @@ export async function authFetch(path: string, init: RequestInit = {}): Promise<R
   headers.set("Authorization", `Bearer ${token}`);
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+    res = await fetch(`${baseUrl}${path}`, { ...init, headers });
   } catch {
-    throw new ApiError(`Could not reach the API at ${API_URL}. Is services/api running?`, 0);
+    throw new ApiError(`Could not reach the API at ${baseUrl}. Is services/api running?`, 0);
   }
   if (res.status === 401) {
     sendToLogin("expired");
@@ -173,10 +174,10 @@ export async function authFetch(path: string, init: RequestInit = {}): Promise<R
 }
 
 /** authFetch + JSON body + readable errors. */
-export async function authJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authJson<T>(path: string, init: RequestInit = {}, baseUrl = API_URL): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
-  const res = await authFetch(path, { ...init, headers });
+  const res = await authFetch(path, { ...init, headers }, baseUrl);
   if (!res.ok) throw await readError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

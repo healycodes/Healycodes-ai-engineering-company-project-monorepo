@@ -13,6 +13,7 @@ const nav = [
   { href: "/incident-manager", label: "Incident manager", hint: "Register and follow up" },
   { href: "/incidents", label: "Incident analysis", hint: "Support ticket CSV" },
   { href: "/suppliers", label: "Suppliers", hint: "Directory and rates" },
+  { href: "/inventory", label: "Inventory", hint: "Assets, entries and exits" },
 ];
 
 export function Sidebar() {
