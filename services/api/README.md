@@ -62,7 +62,8 @@ services/api/
     upgrade.py       Adds the newer columns to tables created before them
   telemetry/
     models.py        Event envelope and batch
-    service.py       What happens with a received batch (today: one log line)
+    contract.py      What each event may contain, and its level and value
+    service.py       Checks each event and saves the valid ones in one INSERT
     events.py        The two events only the API can see
   incidents/
     models.py        Incident, IncidentCreate, StatusChange, Summary
@@ -191,7 +192,7 @@ Equipment and supplies of both offices, from ticket NXV-0201. Names and rules: [
 | Database | Stores | Opened with |
 | -------- | ------ | ----------- |
 | TinyDB | Users, profiles, suppliers, incidents | `users_table()`, `suppliers_table()`... |
-| Supabase (PostgreSQL) | `asset`, `asset_entry`, `asset_exit` | `Depends(get_db)`, one session per request |
+| Supabase (PostgreSQL) | `asset`, `asset_entry`, `asset_exit`, `telemetry_events` | `Depends(get_db)`, one session per request |
 
 There is no user table in Supabase. Each order stores the `uuid` of its TinyDB user in `user_uuid`. Accounts created before the `uuid` existed get one automatically.
 
@@ -229,7 +230,7 @@ The tables are created with `create_all()`, which is fine for development. A sha
 - **`PUT`, `PATCH` and `DELETE` on `/inventory/products/{id}`** answer `405`, and the attempt is recorded in telemetry.
 - **`assigned_to`** is required for an `allocation` and must be null for a `consumption`. The API and the database both check it.
 - **One query for the list of assets, two for the orders**, however many there are.
-- **Row level security is on** for the three tables, so Supabase's public API can't read them.
+- **Row level security is on** for these tables, so Supabase's public API can't read them.
 
 ## Telemetry
 
@@ -237,10 +238,14 @@ The events and their rules are in [`docs/telemetry/telemetry-plan.md`](../../doc
 
 | Method | Path | Login | Result |
 | ------ | ---- | ----- | ------ |
-| `POST` | `/telemetry/events` | no | `200` with `{"received": 3}`. `422` if an event has no valid envelope. Up to 200 events |
+| `POST` | `/telemetry/events` | no | `200` with `{"received": 3, "stored": 2, "rejected": 1}`. `422` only if there is no `events` list or it has more than 200. `503` if Supabase can't be reached |
 
 - **No login**, because a failed login and an error on the login page happen without one.
-- **Events are not stored yet.** The log shows how many arrived and their types, never their content.
+- **Each event is checked on its own**, first with `TelemetryEvent` (the envelope) and then with its class in `telemetry/contract.py` (the properties). An invalid one is counted and the rest are saved. The log says why, never what the event contained.
+- **One `INSERT` per batch**, however many events it has.
+- **`id` is the `eventId`.** The browser sends a batch again when it gets no answer, so a repeated event is saved once. It counts as stored.
+- **Events are only added.** No route or code changes or deletes one.
+- **The table** is created when the API starts, with its indexes on `timestamp`, `event_type` and `tags` (GIN), and with row level security on.
 - **The API creates two events itself:** `direct_stock_edit_rejected` and `permission_denied`. The backoffice can't see them.
 - `TELEMETRY_ENDPOINT` in `.env` is the address of the collector. The backoffice reads its own copy, `NEXT_PUBLIC_TELEMETRY_ENDPOINT`.
 
@@ -384,7 +389,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 299 tests
+uv run pytest          # 353 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 

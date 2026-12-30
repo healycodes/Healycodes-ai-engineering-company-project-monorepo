@@ -9,7 +9,7 @@ TinyDB (JSON files):
 
 Supabase (PostgreSQL), through SQLModel:
 
-- Inventory: DATABASE_URL. Each request gets its own session from get_db().
+- Inventory and telemetry events: DATABASE_URL. Each request gets its own session from get_db().
 
 Tests point every variable at temporary databases.
 """
@@ -114,7 +114,7 @@ def get_engine() -> Engine:
 
 
 def create_tables() -> None:
-    """Create the inventory tables that don't exist yet.
+    """Create the Supabase tables that don't exist yet.
 
     Good enough for development. A shared production database needs migrations (Alembic).
     """
@@ -130,6 +130,6 @@ def get_db() -> Iterator[Session]:
     """One session per request. Use it with Depends(get_db)."""
     if not inventory_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            detail="The inventory database is not configured. Set DATABASE_URL.")
+                            detail="The Supabase database is not configured. Set DATABASE_URL.")
     with Session(get_engine()) as session:
         yield session

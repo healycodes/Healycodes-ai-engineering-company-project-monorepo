@@ -24,9 +24,16 @@ class TelemetryEvent(BaseModel):
     properties: dict[str, Any]
 
 
-class TelemetryBatch(BaseModel):
-    events: list[TelemetryEvent] = Field(max_length=200)
+class IncomingBatch(BaseModel):
+    """The events are not checked here: one bad event would refuse the whole batch.
+
+    telemetry/service.py checks them one by one with TelemetryEvent.
+    """
+
+    events: list[Any] = Field(max_length=200)
 
 
-class BatchReceived(BaseModel):
+class BatchStored(BaseModel):
     received: int
+    stored: int  # valid events, now in the table. One that was already there also counts
+    rejected: int
