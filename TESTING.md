@@ -5,7 +5,7 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
 | API (pytest) | `services/api/tests/` | 266 | 99% on the authentication module, 98% on the whole API |
-| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 37 | 90% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts` |
+| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 55 | 93% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts` |
 
 Results from 2026-12-29.
 
@@ -87,3 +87,4 @@ Two non-authentication endpoint groups have their own suites, covering valid use
 | `__tests__/auth.test.ts` | Token storage (including blocked storage), `safeNext` (never redirects to another site), `passwordProblem` (same rules as the API, including the 72-byte limit), `authJson` (token sent, 422 and 400 field errors, non-JSON errors, unreachable API, 401 ends the session), `onAuthChange` (other tabs), `login` and `register` |
 | `__tests__/incidentManager.test.ts` | Status moves match the API's lifecycle, branch labels match the BRIEFING, filters become query parameters, a refused change reaches the caller |
 | `__tests__/suppliers.test.ts` | `daysUntil` for contract renewals (today is 0 at any hour, past dates negative, no date), category labels, filters and error messages |
+| `__tests__/inventory.test.ts` | Stock levels at and around each limit, quantity and form checks, the over-stock warning, the token on every request, and the API's own message on a `400` |
