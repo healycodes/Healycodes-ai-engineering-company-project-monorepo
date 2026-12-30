@@ -20,6 +20,9 @@ COPY services/requirements.txt /repo/services/requirements.txt
 RUN uv pip install --no-cache -r /repo/services/requirements.txt
 
 COPY services/api /repo/services/api
+# The pipelines behind /reporting.
+COPY data/pipelines /repo/data/pipelines
+COPY data/process /repo/data/process
 # The seed script and its synthetic CSV, to load the incident history inside the container.
 COPY scripts/seed_incidents.py scripts/incidents-nexova.csv /repo/scripts/
 

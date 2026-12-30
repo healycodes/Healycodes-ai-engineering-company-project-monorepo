@@ -67,6 +67,8 @@ services/api/
     events.py        The two events only the API can see
     analysis.py      The metrics of the technical report (Pandas)
     report.py        Puts them together and keeps the result for 60 seconds
+  reporting/
+    router.py        Business reports: KPIs, last run and manual trigger. The logic is in data/pipelines/
   incidents/
     models.py        Incident, IncidentCreate, StatusChange, Summary
     service.py       Service layer: create, list with filters, get, change status, summary
@@ -274,6 +276,31 @@ A date without a time zone is read as UTC. `422` if the start is not before the 
 - **Failed logins include all reasons**, also a mistyped password and a network error.
 - **The result is kept for 60 seconds** per period, in the memory of each API process. The default period is kept too.
 
+## Business reports
+
+The Weekly Office & Programme Performance Report. The pipeline is in [`data/pipelines/pipeline.py`](../../data/pipelines/pipeline.py), and its design in [`PIPELINE_DESIGN.md`](../../data/pipelines/PIPELINE_DESIGN.md).
+
+| Method | Path | Who | Result |
+| ------ | ---- | --- | ------ |
+| `GET` | `/reporting/weekly-office-program-performance` | Logged in | KPIs by office and programme. `?week_start=2026-12-21`, by default the most recent week calculated. `404` if it was never calculated |
+| `GET` | `/reporting/pipeline-runs/latest` | Logged in | Status, times, counts and warnings of the last run. `404` if there is none |
+| `POST` | `/reporting/pipeline-runs` | `admin`, `manager` | `202` with the `run_id`, and the run goes on in the background. `{"week_start": "2026-12-14"}` calculates only that week. `409` if one is running |
+
+**Run it by hand**, from the repository root:
+
+```bash
+uv run --project services/api python data/pipelines/pipeline.py                      # the last 4 closed weeks
+uv run --project services/api python data/pipelines/pipeline.py --week 2026-12-21    # only one week
+uv run --project services/api python data/pipelines/pipeline.py --serve              # stay on, every Monday 06:00 UTC
+```
+
+- **The first run creates** the `reporting` schema and its two tables in Supabase. No other table is written.
+- **This week is never in the report.** It enters on Monday, when it is closed.
+- **A warning about coverage** means that there are orders without telemetry events, such as the ones from before telemetry existed.
+- **The connection** is `DATABASE_URL`. On a Prefect server without it, a `Secret` block called `nexova-supabase`.
+- **Optional Prefect variables:** `pipeline_window_weeks` (4) and `pipeline_min_coverage` (0.95).
+- **Not set up yet:** the alert when a run fails (block `nexova-pipeline-alerts` in the design). For now, look at `/reporting/pipeline-runs/latest`.
+
 ## Supplier directory
 
 ### Seed the database
@@ -414,7 +441,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 379 tests
+uv run pytest          # 417 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 
