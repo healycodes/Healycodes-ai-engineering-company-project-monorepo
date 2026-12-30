@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/telemetry-capture`: the backoffice and the API send the telemetry events. Nothing is stored yet.
+Branch `feature/telemetry-report`, on top of `feature/telemetry-storage`: technical report on the stored events.
 
 ## Done
 
@@ -27,7 +27,9 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
-| Telemetry capture: `track()` service with batches, retries and `sendBeacon`, 24 events from the backoffice and 2 from the API, `POST /telemetry/events` (answers and logs, does not store). Inventory got `product_category`, `programme_id`, `minimum_stock` and `unit_cost` | `uis/backoffice/lib/telemetry.ts`, `uis/backoffice/components/telemetry/`, `services/api/telemetry/`, `services/api/routers/telemetry.py` |
+| Telemetry report: `GET /telemetry/report` with four technical metrics (Pandas) and a 60-second cache, and the System health page | `services/api/telemetry/analysis.py`, `services/api/telemetry/report.py`, `uis/backoffice/app/(app)/telemetry/`, `uis/backoffice/lib/telemetryReport.ts` |
+| Telemetry storage: table `telemetry_events` in Supabase (3 indexes, row level security), each event checked against its allowlist, valid ones saved with one `INSERT` per batch, answer `{received, stored, rejected}`. The frontend did not change | `services/api/telemetry/contract.py`, `services/api/telemetry/service.py`, `services/api/models.py` |
+| Telemetry capture: `track()` service with batches, retries and `sendBeacon`, 24 events from the backoffice and 2 from the API, `POST /telemetry/events`. Inventory got `product_category`, `programme_id`, `minimum_stock` and `unit_cost` | `uis/backoffice/lib/telemetry.ts`, `uis/backoffice/components/telemetry/`, `services/api/telemetry/`, `services/api/routers/telemetry.py` |
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
@@ -40,7 +42,7 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 
 ## Next steps
 
-1. Store the telemetry events: replace the log line in `services/api/telemetry/service.py`, and check each event against `docs/telemetry/event-schemas.json` first.
+1. Business report on the stored telemetry events, by office and by programme (data pipelines). The technical report already exists.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
@@ -70,6 +72,8 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/telemetry-report` | Technical report (4 metrics, cache, endpoint) and the System health page. Added `pandas`. 26 new API tests (379 total) and 10 new Jest tests (99 total) |
+| 2026-12-30 | `feature/telemetry-storage` | `telemetry_events` table, per-event validation and bulk insert in `POST /telemetry/events`, 54 new tests (353 total) |
 | 2026-12-30 | `feature/telemetry-capture` | Telemetry service and 24 events in the backoffice, collector endpoint and 2 events in the API, four new inventory columns, unit cost in the entry form, 34 new Jest tests (89 total) and 33 new API tests (299 total) |
 | 2026-12-30 | `feature/telemetry-plan` | `docs/telemetry/`: telemetry plan and event schemas |
 | 2026-12-30 | `feature/inventory-backoffice` | Four inventory views in the backoffice, `lib/inventory.ts`, 18 new Jest tests (55 total) |

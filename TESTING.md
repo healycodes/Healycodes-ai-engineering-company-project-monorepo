@@ -4,8 +4,8 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
-| API (pytest) | `services/api/tests/` | 299 | 99% on the authentication module, 98% on the whole API |
-| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 89 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts` |
+| API (pytest) | `services/api/tests/` | 379 | 99% on the authentication module, 98% on the whole API |
+| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 99 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts` |
 
 Results from 2026-12-30.
 
@@ -77,7 +77,8 @@ Two non-authentication endpoint groups have their own suites, covering valid use
 | --- | --- | --- |
 | Supplier directory (`/suppliers`) | `test_suppliers.py` | 99% of `routes/suppliers.py` |
 | Inventory (`/inventory`) | `test_inventory.py` | 100% of `routers/inventory.py` and `inventory/service.py`. Two of its tests need PostgreSQL and are skipped without `TEST_DATABASE_URL` (see the top of the file) |
-| Telemetry (`/telemetry/events`) | `test_telemetry.py` | 100% of `routers/telemetry.py` and `telemetry/service.py`, 96% of `telemetry/events.py` |
+| Telemetry (`/telemetry/events`) | `test_telemetry.py` | 100% of `routers/telemetry.py`, `telemetry/service.py` and `telemetry/contract.py`, 96% of `telemetry/events.py`. One test compares each event class with `event-schemas.json`. One needs PostgreSQL and is skipped without `TEST_DATABASE_URL` |
+| Technical report (`/telemetry/report`) | `test_telemetry_report.py` | 100% of `telemetry/analysis.py` and `telemetry/report.py`: the numbers of each metric, both ends of the period, days in UTC, filters in the SQL, and the 60-second cache |
 | Incident manager (`/api/incidents`) | `test_incident_manager.py` | 100% of `routes/incident_manager.py`, `incidents/service.py`, `incidents/models.py` and `incidents/seed.py` |
 | Incident file analyzer (`/api/incidents/analyze`) | `test_incidents.py` | 95% of `routes/incidents.py` |
 
@@ -88,5 +89,6 @@ Two non-authentication endpoint groups have their own suites, covering valid use
 | `__tests__/auth.test.ts` | Token storage (including blocked storage), `safeNext` (never redirects to another site), `passwordProblem` (same rules as the API, including the 72-byte limit), `authJson` (token sent, 422 and 400 field errors, non-JSON errors, unreachable API, 401 ends the session), `onAuthChange` (other tabs), `login` and `register` |
 | `__tests__/incidentManager.test.ts` | Status moves match the API's lifecycle, branch labels match the BRIEFING, filters become query parameters, a refused change reaches the caller |
 | `__tests__/suppliers.test.ts` | `daysUntil` for contract renewals (today is 0 at any hour, past dates negative, no date), category labels, filters and error messages |
+| `__tests__/telemetryReport.test.ts` | The period sent to the API, days without events, and the numbers prepared for the charts |
 | `__tests__/telemetry.test.ts` | Envelope and allowlist, batches of 20 or 10 seconds, retries and the report of lost events, `sendBeacon`, addresses and errors without personal data, limits, sampling, the form tracker, and when each inventory and login event is sent |
 | `__tests__/inventory.test.ts` | Stock levels at and around the minimum, quantity and form checks, the over-stock warning, the token on every request, and the API's own message on a `400` |

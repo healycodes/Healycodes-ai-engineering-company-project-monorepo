@@ -59,8 +59,18 @@ idna==3.22
     #   httpx
 libpass==1.9.6
     # via nexova-api
+numpy==2.2.6 ; python_full_version < '3.11'
+    # via pandas
+numpy==2.4.6 ; python_full_version == '3.11.*'
+    # via pandas
+numpy==2.6.0 ; python_full_version >= '3.12'
+    # via pandas
 opentelemetry-api==1.46.2
     # via fastapi
+pandas==2.3.3 ; python_full_version < '3.11'
+    # via nexova-api
+pandas==3.1.2 ; python_full_version >= '3.11'
+    # via nexova-api
 passlib==1.9.6
     # via libpass
 psycopg2-binary==2.9.13
@@ -80,6 +90,10 @@ pydantic==2.14.4
     #   sqlmodel
 pydantic-core==2.50.5
     # via pydantic
+python-dateutil==3.0.0 ; python_full_version < '3.11'
+    # via pandas
+python-dateutil==4.0.0 ; python_full_version >= '3.11'
+    # via pandas
 python-dotenv==1.2.4
     # via
     #   nexova-api
@@ -90,12 +104,16 @@ python-multipart==0.0.32 ; python_full_version < '3.11'
     # via nexova-api
 python-multipart==0.0.37 ; python_full_version >= '3.11'
     # via nexova-api
+pytz==2026.6 ; python_full_version < '3.11'
+    # via pandas
 pyyaml==6.0.5
     # via uvicorn
 rsa==4.9.1
     # via python-jose
 six==1.17.0
-    # via ecdsa
+    # via
+    #   ecdsa
+    #   python-dateutil
 sqlalchemy==2.0.59 ; python_full_version < '3.11'
     # via sqlmodel
 sqlalchemy==2.1.10 ; python_full_version >= '3.11'
@@ -128,6 +146,10 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
+tzdata==2026.6
+    # via
+    #   pandas
+    #   python-dateutil
 uvicorn==0.54.0 ; python_full_version < '3.11'
     # via nexova-api
 uvicorn==0.58.0 ; python_full_version >= '3.11'

@@ -27,7 +27,7 @@ log = logging.getLogger("nexova.api")
 def start_inventory(with_seed: bool) -> None:
     """Prepare the Supabase tables. The rest of the API still works if Supabase is down."""
     if not inventory_configured():
-        log.warning("DATABASE_URL is not set: /inventory answers 503.")
+        log.warning("DATABASE_URL is not set: /inventory and /telemetry answer 503.")
         return
     try:
         create_tables()
