@@ -15,11 +15,14 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "bcrypt>=4.1",
     "httpx>=0.27",
+    "sqlmodel>=0.0.49",
+    "psycopg2-binary>=2.9.13",
 ]
 
 [project.scripts]
 seed = "seed:main"
 create-admin = "create_admin:main"
+seed-inventory = "inventory.seed:main"
 
 [dependency-groups]
 dev = [
@@ -36,14 +39,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["main.py", "config.py", "emailer.py", "errors.py", "incidents", "models.py", "database.py", "seed.py", "create_admin.py", "routes", "users", "auth"]
+only-include = ["main.py", "config.py", "emailer.py", "errors.py", "incidents", "models.py", "schemas.py", "database.py", "seed.py", "create_admin.py", "routes", "routers", "inventory", "users", "auth"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
 
 [tool.coverage.run]
-source = ["auth", "users", "routes", "incidents", "emailer", "config", "errors", "models", "database", "seed"]
+source = ["auth", "users", "routes", "routers", "inventory", "schemas", "incidents", "emailer", "config", "errors", "models", "database", "seed"]
 omit = ["tests/*"]
 data_file = ".pytest_cache/.coverage"  # inside an already git-ignored folder
 

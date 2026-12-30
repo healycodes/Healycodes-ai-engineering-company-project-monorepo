@@ -1,6 +1,6 @@
 # System Patterns
 
-Last updated: 2026-12-16
+Last updated: 2026-12-29
 
 How the system is organised: where each kind of code lives in the monorepo and the architecture patterns we have agreed on. The rule that enforces this is [`.agents/rules/monorepo-structure.md`](../.agents/rules/monorepo-structure.md).
 
@@ -15,7 +15,7 @@ Everything for Nexova lives in this repository, in the folders the template alre
 | `uis/website/` | Public corporate website. Home route `/`, brand and copy aligned with `BRIEFING.md` | Exists (Next.js) |
 | `uis/backoffice/` | Internal company app: own layout, separate from the public site, entry view on `/`. Home for internal features (selection, training, support, HR, sales and executive screens) | Exists (Next.js). Talent Selection area: dashboard, candidates, vacancy matching, data checks |
 | `uis/talent-pipeline-tracker/` | Existing candidate pipeline tool for selection consultants | Exists (Next.js) |
-| `services/` | Backend APIs and workers. One centralised FastAPI app at `services/api/` | `services/api/` (auth, users and profiles, incident analysis, supplier directory) |
+| `services/` | Backend APIs and workers. One centralised FastAPI app at `services/api/` | `services/api/` (auth, users and profiles, incident analysis, supplier directory, inventory) |
 
 Other folders, by responsibility:
 

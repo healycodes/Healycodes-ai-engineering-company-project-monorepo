@@ -2,6 +2,7 @@
 
 - Incident manager routes: validation errors are 400 with the field and a plain message.
 - Other routes keep FastAPI's 422 detail list (their clients already read it).
+- The inventory database can't be reached: 503.
 - Any unexpected exception: 500 with a generic message. Stack traces go to the server log only.
 """
 
@@ -13,6 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
 log = logging.getLogger("nexova.api")
 
@@ -66,6 +68,14 @@ def install(app: FastAPI) -> None:
         return JSONResponse(
             status_code=400,
             content={"detail": {"message": "Please check the highlighted fields.", "errors": errors}},
+        )
+
+    @app.exception_handler(OperationalError)
+    async def database_down(request: Request, exc: OperationalError):
+        log.error("Inventory database unavailable on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "The inventory is not available right now. Please try again in a moment."},
         )
 
     @app.exception_handler(Exception)
