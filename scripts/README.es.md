@@ -15,3 +15,11 @@ uv run python scripts/train_sales_forecast.py
 ```
 
 Se ejecuta desde la raíz del repositorio. Necesita [uv](https://docs.astral.sh/uv/) y Python 3.12+.
+
+## `evaluate_sales_forecast.py` — evaluación de la previsión
+
+Comprueba la previsión con particiones ordenadas en el tiempo y una curva de aprendizaje, solo con 2016–2023. Informe (en inglés): [`data/eval/evaluation_report.md`](../data/eval/evaluation_report.md).
+
+```bash
+uv run python scripts/evaluate_sales_forecast.py
+```
