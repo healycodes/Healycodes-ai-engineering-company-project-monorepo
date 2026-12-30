@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/sales-forecast-model`: monthly revenue forecast for Finance, trained on 2016–2023 and checked on 2024–2025.
+Branch `feature/telemetry-capture`: the backoffice and the API send the telemetry events. Nothing is stored yet.
 
 ## Done
 
@@ -27,10 +27,12 @@ Branch `feature/sales-forecast-model`: monthly revenue forecast for Finance, tra
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
-| Inventory screens: assets with coloured stock levels (limits per category in `LOW_STOCK`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
-| Sales forecast: Random Forest with lag, rolling and calendar features, 3.0% average error on 2024–2025, expected range, MSE/PSI/Gini/K2 report, 14 tests | `scripts/train_sales_forecast.py`, `tests/pipelines/`, `docs/sales-forecasting.md` |
+| Telemetry capture: `track()` service with batches, retries and `sendBeacon`, 24 events from the backoffice and 2 from the API, `POST /telemetry/events` (answers and logs, does not store). Inventory got `product_category`, `programme_id`, `minimum_stock` and `unit_cost` | `uis/backoffice/lib/telemetry.ts`, `uis/backoffice/components/telemetry/`, `services/api/telemetry/`, `services/api/routers/telemetry.py` |
+| Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
+| Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
+| Sales forecast: Random Forest with lag, rolling and calendar features, 3.0% average error on 2024–2025, expected range, MSE/PSI/Gini/K2 report, 14 tests | `scripts/train_sales_forecast.py`, `tests/pipelines/`, `docs/sales-forecasting.md` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
 ## In progress elsewhere
@@ -39,6 +41,7 @@ Branch `feature/sales-forecast-model`: monthly revenue forecast for Finance, tra
 
 ## Next steps
 
+1. Store the telemetry events: replace the log line in `services/api/telemetry/service.py`, and check each event against `docs/telemetry/event-schemas.json` first.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
@@ -69,9 +72,11 @@ Branch `feature/sales-forecast-model`: monthly revenue forecast for Finance, tra
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/telemetry-capture` | Telemetry service and 24 events in the backoffice, collector endpoint and 2 events in the API, four new inventory columns, unit cost in the entry form, 34 new Jest tests (89 total) and 33 new API tests (299 total) |
+| 2026-12-30 | `feature/telemetry-plan` | `docs/telemetry/`: telemetry plan and event schemas |
 | 2026-12-30 | `feature/inventory-backoffice` | Four inventory views in the backoffice, `lib/inventory.ts`, 18 new Jest tests (55 total) |
-| 2026-12-29 | `feature/sales-forecast-model` | Revenue forecast script, 14 tests in `tests/pipelines/`, root `pyproject.toml`, dataset, charts and `docs/sales-forecasting.md` |
 | 2026-12-29 | `feature/inventory-backend` | Inventory API with SQLModel on Supabase, permanent `uuid` for users, supplier schemas moved to `schemas.py`, 31 new tests (266 total) |
+| 2026-12-29 | `feature/sales-forecast-model` | Revenue forecast script, 14 tests in `tests/pipelines/`, root `pyproject.toml`, dataset, charts and `docs/sales-forecasting.md` |
 | 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |
 | 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
 | 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |

@@ -54,9 +54,16 @@ services/api/
     incident_manager.py  Incident manager endpoints (protected)
   routers/
     inventory.py     Inventory endpoints
+    telemetry.py     POST /telemetry/events
   inventory/
     service.py       Stock rules and queries
     seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
+    seed_materials.py  Adds sample training material: `uv run seed-materials`
+    upgrade.py       Adds the newer columns to tables created before them
+  telemetry/
+    models.py        Event envelope and batch
+    service.py       What happens with a received batch (today: one log line)
+    events.py        The two events only the API can see
   incidents/
     models.py        Incident, IncidentCreate, StatusChange, Summary
     service.py       Service layer: create, list with filters, get, change status, summary
@@ -194,7 +201,9 @@ There is no user table in Supabase. Each order stores the `uuid` of its TinyDB u
 2. Paste it in `services/api/.env` as `DATABASE_URL=...`, with your real database password in place of `[YOUR-PASSWORD]`.
 3. Start the API. It creates the tables and, if there are no assets, loads the BRIEFING data.
 
-`uv run seed-inventory` loads the same data by hand. Without `DATABASE_URL` the rest of the API works and `/inventory` answers `503`.
+When the API starts, it also adds columns that are missing in older tables (`product_category`, `programme_id`, `minimum_stock` and `unit_cost`). Existing rows are kept.
+
+`uv run seed-materials` adds six sample training materials, with a certification kit in each office, and their orders. `uv run seed-inventory` loads the BRIEFING data by hand. Without `DATABASE_URL` the rest of the API works and `/inventory` answers `503`.
 
 The tables are created with `create_all()`, which is fine for development. A shared production database needs migrations (Alembic).
 
@@ -215,9 +224,25 @@ The tables are created with `create_all()`, which is fine for development. A sha
 
 - **Stock is calculated, never stored:** entries minus exits. There is no stock column and no route to edit it. Sending `current_stock` gives `422`.
 - **An exit can't leave negative stock.** The asset row is locked while its stock is checked, so two people can't take the last unit at the same time.
+- **Unit cost** is optional on an entry. The answer of `POST /inventory/orders/inbound` includes `previous_unit_cost`, the average of that supplier's earlier entries of the same asset.
+- **`minimum_stock`** is per asset, 5 by default. Low stock means below it.
+- **`PUT`, `PATCH` and `DELETE` on `/inventory/products/{id}`** answer `405`, and the attempt is recorded in telemetry.
 - **`assigned_to`** is required for an `allocation` and must be null for a `consumption`. The API and the database both check it.
 - **One query for the list of assets, two for the orders**, however many there are.
 - **Row level security is on** for the three tables, so Supabase's public API can't read them.
+
+## Telemetry
+
+The events and their rules are in [`docs/telemetry/telemetry-plan.md`](../../docs/telemetry/telemetry-plan.md).
+
+| Method | Path | Login | Result |
+| ------ | ---- | ----- | ------ |
+| `POST` | `/telemetry/events` | no | `200` with `{"received": 3}`. `422` if an event has no valid envelope. Up to 200 events |
+
+- **No login**, because a failed login and an error on the login page happen without one.
+- **Events are not stored yet.** The log shows how many arrived and their types, never their content.
+- **The API creates two events itself:** `direct_stock_edit_rejected` and `permission_denied`. The backoffice can't see them.
+- `TELEMETRY_ENDPOINT` in `.env` is the address of the collector. The backoffice reads its own copy, `NEXT_PUBLIC_TELEMETRY_ENDPOINT`.
 
 ## Supplier directory
 
@@ -359,7 +384,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 235 tests
+uv run pytest          # 299 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 

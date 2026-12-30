@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 import { ApiError, register, safeNext } from "@/lib/auth";
 import { Field, FormAlert, submitClass } from "./AuthCard";
 
@@ -21,9 +22,12 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const telemetry = useFormTelemetry("register");
 
   const set = (key: keyof Values) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setValues((v) => ({ ...v, [key]: e.target.value }));
+    const next = { ...values, [key]: e.target.value };
+    setValues(next);
+    telemetry.changed(Object.values(next).filter(Boolean).length);
     if (errors[key]) setErrors((err) => ({ ...err, [key]: undefined }));
   };
 
@@ -34,15 +38,18 @@ export function RegisterForm() {
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
+      telemetry.failed(Object.keys(found), "browser");
       event.currentTarget.querySelector<HTMLInputElement>(`#${first}`)?.focus();
       return;
     }
     setBusy(true);
     try {
       await register(values);
+      telemetry.saved();
       window.location.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length) {
+        telemetry.failed(Object.keys(e.fields), "api");
         setErrors(e.fields as Partial<Record<keyof Values, string>>);
         setFormError(e.status === 409 ? null : e.message);
       } else {

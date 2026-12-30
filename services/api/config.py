@@ -32,6 +32,8 @@ class Settings:
         self.email_from = os.getenv("EMAIL_FROM", "Nexova <onboarding@resend.dev>").strip()
         # Where reset links point when the request doesn't come from a known frontend.
         self.frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3001").rstrip("/")
+        # Where telemetry events are sent. Declared for services that will need it; nothing is redirected yet.
+        self.telemetry_endpoint = os.getenv("TELEMETRY_ENDPOINT", "").strip()
         self.allowed_origins = [
             o.strip().rstrip("/")
             for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:3001,http://localhost:3002").split(",")

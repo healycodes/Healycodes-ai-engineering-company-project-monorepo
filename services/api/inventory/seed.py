@@ -17,6 +17,7 @@ from database import create_tables, get_engine, inventory_configured
 from models import Asset, AssetEntry, AssetExit
 from users.models import UserCreate, UserUpdate
 
+# name, sku, category, office
 ASSETS = [
     ('Laptop 14" Business', "NXV-IT-001", "hardware", "Valencia"),
     ('Laptop 14" Business', "NXV-IT-002", "hardware", "Miami"),
@@ -25,6 +26,17 @@ ASSETS = [
     ("A4 paper ream", "NXV-OFF-001", "office_supplies", "Valencia"),
     ("Leadership training workbook", "NXV-TRN-001", "training_materials", "Valencia"),
 ]
+
+# The fields added for telemetry: sku -> product_category, programme_id, minimum_stock.
+# Paper is not training or onboarding material, so it has no category.
+MATERIAL = {
+    "NXV-IT-001": ("onboarding_equipment", "onboarding", 5),
+    "NXV-IT-002": ("onboarding_equipment", "onboarding", 5),
+    "NXV-PER-001": ("onboarding_equipment", "onboarding", 5),
+    "NXV-PER-002": ("onboarding_equipment", "onboarding", 5),
+    "NXV-OFF-001": (None, None, 20),
+    "NXV-TRN-001": ("training_kit", "basic-leadership", 10),
+}
 
 # sku, quantity, supplier
 ENTRIES = [
@@ -63,8 +75,11 @@ def seed_if_empty() -> bool:
     with Session(get_engine()) as db:
         if db.exec(select(Asset.id)).first() is not None:
             return False
-        assets = {sku: Asset(name=name, sku=sku, category=category, office=office)
-                  for name, sku, category, office in ASSETS}
+        assets = {}
+        for name, sku, category, office in ASSETS:
+            product_category, programme_id, minimum_stock = MATERIAL[sku]
+            assets[sku] = Asset(name=name, sku=sku, category=category, office=office, programme_id=programme_id,
+                                product_category=product_category, minimum_stock=minimum_stock)
         db.add_all(assets.values())
         db.flush()  # gives each asset its id
         for sku, quantity, supplier in ENTRIES:
