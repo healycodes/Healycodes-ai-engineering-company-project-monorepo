@@ -4,7 +4,7 @@ Answer to the management team's RFI: can the system tell us what is happening in
 
 **Yes.** This plan defines **26 events**: **5 mandatory** ones from the telemetry BRIEFING and **21 opportunities** found by going through the backoffice. By category: inventory 6, forms 2, suppliers 2, incidents 2, candidates 1, authentication 7, performance 2, errors 2, navigation 1, telemetry 1.
 
-The backoffice and the API send these events since `feature/telemetry-capture` (`uis/backoffice/lib/telemetry.ts` and `services/api/telemetry/`). They are not stored yet. The exact rules for each event are in [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). If the two files ever disagree, the JSON wins.
+The backoffice and the API send these events since `feature/telemetry-capture` (`uis/backoffice/lib/telemetry.ts` and `services/api/telemetry/`). The API checks each one and saves it in Supabase (table `telemetry_events`, section 5). The exact rules for each event are in [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). If the two files ever disagree, the JSON wins.
 
 Contents: [1. Questions](#1-the-questions-and-the-event-that-answers-each-one) · [2. Inventory flow](#2-the-inventory-flow) · [3. Gaps that were closed](#3-gaps-that-were-closed) · [4. Catalogue](#4-catalogue) · [5. Envelope](#5-event-envelope) · [6. Events in detail](#6-events-in-detail) · [7. Delivery](#7-delivery) · [8. Privacy](#8-privacy) · [9. Risks and exclusions](#9-risks-and-exclusions) · [10. Open decisions](#10-open-decisions)
 
@@ -164,6 +164,7 @@ Every event has these eight fields, all required. The code that calls `track()` 
 - `timestamp` and `event_type` come from the envelope. `service` is the "Emitted by" of each event.
 - `tags` holds the `properties`, plus `eventId`, `sessionId`, `userId`, `requestId` and `schemaVersion`. None of the allowlists use those five names, so they can't collide.
 - `level` and `value` follow this table. `message` stays empty.
+- `id` is the `eventId`. A batch that is sent twice is saved once.
 
 | Event | `level` | `value` |
 | --- | --- | --- |
@@ -688,7 +689,7 @@ The mandatory events are never sampled or limited.
 4. **Addresses are sent as patterns, without the part after `?`.** `/reset-password?token=...` would send a working password reset link, and `/users/42` would name a user.
 5. **Error messages are replaced by a fingerprint**, because a message can include what a person typed.
 6. **Supplier rates are sent only as a percentage.** Unit costs of material are sent, because the BRIEFING asks for them. They are commercial data, so the table is for internal use only.
-7. **The allowlist is checked twice:** in the backoffice before queueing, and in the API before saving (this second check comes with the storage).
+7. **The allowlist is checked twice:** in the backoffice before queueing, and in the API before saving (`services/api/telemetry/contract.py`). The API refuses an event with a key that is not listed, or a wrong value. The rest of the batch is saved.
 
 ## 9. Risks and exclusions
 

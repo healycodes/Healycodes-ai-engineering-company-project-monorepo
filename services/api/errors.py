@@ -2,7 +2,7 @@
 
 - Incident manager routes: validation errors are 400 with the field and a plain message.
 - Other routes keep FastAPI's 422 detail list (their clients already read it).
-- The inventory database can't be reached: 503.
+- Supabase (inventory and telemetry) can't be reached: 503.
 - Any unexpected exception: 500 with a generic message. Stack traces go to the server log only.
 """
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
@@ -61,7 +62,7 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, exc: RequestValidationError):
         if request.url.path == "/inventory/products" and any(e["loc"][-1] == "current_stock" for e in exc.errors()):
-            events.stock_sent_with_new_asset(request, exc.body)
+            await run_in_threadpool(events.stock_sent_with_new_asset, request, exc.body)
         if not _is_incident_manager(request.url.path):
             return await request_validation_exception_handler(request, exc)
         errors = []
@@ -76,10 +77,11 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(OperationalError)
     async def database_down(request: Request, exc: OperationalError):
-        log.error("Inventory database unavailable on %s %s", request.method, request.url.path)
+        log.error("Supabase unavailable on %s %s", request.method, request.url.path)
+        what = "Telemetry" if request.url.path.startswith("/telemetry") else "The inventory"
         return JSONResponse(
             status_code=503,
-            content={"detail": "The inventory is not available right now. Please try again in a moment."},
+            content={"detail": f"{what} is not available right now. Please try again in a moment."},
         )
 
     @app.exception_handler(Exception)
