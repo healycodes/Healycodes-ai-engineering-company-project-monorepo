@@ -2,7 +2,13 @@
 *
 !services/requirements.txt
 !services/api/
+!services/celery_app.py
+!services/tasks.py
+!services/dead_letters.py
+!services/dead_letters.sql
 !packages/shared/python/
+!data/pipelines/
+!data/process/
 !scripts/seed_incidents.py
 !scripts/incidents-nexova.csv
 **/__pycache__

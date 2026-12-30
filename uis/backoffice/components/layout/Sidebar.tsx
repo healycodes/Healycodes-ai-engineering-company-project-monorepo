@@ -14,6 +14,8 @@ const nav = [
   { href: "/incidents", label: "Incident analysis", hint: "Support ticket CSV" },
   { href: "/suppliers", label: "Suppliers", hint: "Directory and rates" },
   { href: "/inventory", label: "Inventory", hint: "Assets, entries and exits" },
+  { href: "/reporting", label: "Weekly performance", hint: "Cost, deliveries, shortages" },
+  { href: "/telemetry", label: "System health", hint: "Events, errors, latency" },
 ];
 
 export function Sidebar() {

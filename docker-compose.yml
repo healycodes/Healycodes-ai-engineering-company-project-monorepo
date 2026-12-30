@@ -2,12 +2,26 @@
 #
 #   ui   website on http://localhost:3000 and backoffice on http://localhost:3001 (next dev, hot reload)
 #   api  FastAPI on http://localhost:8000 (uvicorn --reload)
+#   redis, worker, flower   task queue: broker, Celery worker, and monitoring on http://localhost:5555
 #
 # Every setting comes from .env at the repository root (copy .env.example). Nothing secret lives here.
 # Inside the Docker network the services reach each other by name: the backoffice's server
 # forwards /backend/... to http://api:8000.
 
 name: nexova
+
+# The API image, for the processes that aren't the API. They start from the repository root.
+x-celery: &celery
+  build:
+    context: .
+    dockerfile: services/Dockerfile
+  working_dir: /repo
+  env_file:
+    - path: .env
+      required: true
+  networks:
+    - nexova-net
+  restart: unless-stopped
 
 services:
   api:
@@ -17,12 +31,17 @@ services:
     env_file:
       - path: .env
         required: true
+    environment: &redis-url
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       # Source code from your machine, so --reload picks up every save.
       - ./services/api:/repo/services/api
+      - ./services/celery_app.py:/repo/services/celery_app.py:ro
       - ./packages/shared/python:/repo/packages/shared/python
+      - ./data/pipelines:/repo/data/pipelines:ro
+      - ./data/process:/repo/data/process:ro
       - ./scripts:/repo/scripts:ro
     networks:
       - nexova-net
@@ -32,6 +51,52 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: when the memory is full, a new message is refused. An old one is never thrown away.
+    # appendonly: the queue survives a restart of Redis.
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports:
+      # Only this machine. Redis has no password, so it must never be open to the internet.
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    <<: *celery
+    command: ["celery", "-A", "services.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment: *redis-url
+    volumes:
+      - ./services:/repo/services:ro
+      - ./data/pipelines:/repo/data/pipelines:ro
+      - ./data/process:/repo/data/process:ro
+      - ./packages/shared/python:/repo/packages/shared/python:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Time to finish what it is doing before Docker stops it. What isn't finished goes back to the queue.
+    stop_grace_period: 1m
+
+  flower:
+    <<: *celery
+    command: ["celery", "-A", "services.celery_app", "flower", "--port=5555"]
+    environment: *redis-url
+    ports:
+      - "127.0.0.1:${FLOWER_PORT:-5555}:5555"
+    volumes:
+      - ./services:/repo/services:ro
+    depends_on:
+      redis:
+        condition: service_healthy
 
   ui:
     build:
@@ -61,6 +126,9 @@ services:
     networks:
       - nexova-net
     restart: unless-stopped
+
+volumes:
+  redis-data:
 
 networks:
   nexova-net:
