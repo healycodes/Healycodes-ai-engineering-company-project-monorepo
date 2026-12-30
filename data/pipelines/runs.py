@@ -138,6 +138,28 @@ def request_run(week_start: date | None = None, triggered_by: str | None = None)
     return run_id
 
 
+def run_to_continue(run_id: uuid.UUID) -> uuid.UUID | None:
+    """For a queue, that can deliver the same request more than once. None if it is already done.
+
+    A run that failed keeps its record: the new attempt is a new run, for the same weeks.
+    """
+    with get_engine().connect() as connection:
+        asked = connection.execute(text(
+            "select status, trigger, triggered_by, window_start, window_end, started_at from reporting.pipeline_runs"
+            " where run_id = :run_id"), {"run_id": run_id}).mappings().one()
+        done_since = connection.execute(text(
+            "select exists (select 1 from reporting.pipeline_runs where pipeline = :pipeline and status = 'completed'"
+            " and window_start = :start and window_end = :end and started_at >= :since)"),
+            {"pipeline": PIPELINE, "start": asked["window_start"], "end": asked["window_end"], "since": asked["started_at"]}).scalar()
+    if done_since:
+        return None
+    if asked["status"] == "running":
+        return run_id
+    again = uuid.uuid4()
+    open_run(again, asked["trigger"], (asked["window_start"], asked["window_end"]), asked["triggered_by"])
+    return again
+
+
 def get_latest_run() -> dict[str, Any] | None:
     """The last run that started, or None if there has never been one."""
     with get_engine().connect() as connection:

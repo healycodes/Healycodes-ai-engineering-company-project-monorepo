@@ -36,6 +36,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | The technical report uses Pandas, after the database has filtered the period and the event types. Its cache is in memory, so each API process has its own | `services/api/README.md` |
 | Business pipelines use Prefect 3 and live in `data/pipelines/`, with pure transformations in `data/process/`. The API imports them and never the other way round. Results and the execution log go to the `reporting` schema. One run at a time, by a unique index, because Supabase's transaction pooler has no session locks | `data/pipelines/PIPELINE_DESIGN.md`, `services/api/README.md` |
 | Scheduled jobs are independent processes started by the system's crontab, never inside FastAPI. Their status and their lock are the `status` column of `job_runs` | `services/job_runner/README.md` |
+| Long work goes to a Celery worker through Redis, never to the API's process. Messages have only ids, tasks are safe to repeat, and what fails for good is in `dead_letter_tasks` | `docs/async-tasks/README.md` |
 | New inventory columns are added on start by `inventory/upgrade.py` (`ADD COLUMN IF NOT EXISTS`), until there are migrations | `services/api/README.md` |
 | Inventory: SQLModel on Supabase (transaction pooler). `current_stock` is always calculated. Tables are made with `create_all()` until migrations are needed, with row level security on. Database tables live in `models.py`, Pydantic schemas in `schemas.py` | `services/api/README.md`, `services/api/inventory/nexova-BRIEFING.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
@@ -67,6 +68,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `packages/shared/**` | `cd packages/shared && npm test`, then run the website and backoffice checks, because both import it |
 | `data/pipelines/**` or `data/process/**` | `uv run --project services/api python -m pytest tests/pipelines/test_pipeline.py`, from the root |
 | `scripts/nightly_export.py` or `services/job_runner/**` | `uv run --project services/api python -m pytest tests/scripts`, with `TEST_DATABASE_URL` |
+| `services/celery_app.py`, `services/tasks.py` or `services/dead_letters.py` | `uv run --project services/api python -m pytest tests/workers`, with `TEST_DATABASE_URL` and `redis-server` installed |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
 | `services/api/**`, `data/pipelines/**`, `data/process/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `docker-compose*.yml`, `uis/Dockerfile`, `services/Dockerfile`, `uis/start.sh` | `cp .env.example .env` (set `JWT_SECRET_KEY`), `docker compose up --build`, then open http://localhost:3000, http://localhost:3001 and http://localhost:3001/backend/api/health; edit a file and confirm it reloads |

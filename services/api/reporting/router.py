@@ -11,10 +11,11 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
+import task_queue
 from auth.dependencies import get_current_user
 from database import require_database
 from users.models import Role, User
@@ -66,6 +67,7 @@ class RunRequest(BaseModel):
 
 
 class RunStarted(BaseModel):
+    task_id: str  # for GET /tasks/{task_id}
     run_id: uuid.UUID
     status: str
 
@@ -83,12 +85,6 @@ def _ask(function, *args):
     except OperationalError as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail="The reports are not available right now. Please try again in a moment.") from error
-
-
-def _run_flow(run_id: uuid.UUID) -> None:
-    from pipelines.pipeline import run_requested  # here, because Prefect takes seconds to load
-
-    run_requested(run_id)
 
 
 @router.get("/weekly-office-program-performance", response_model=WeeklyPerformance,
@@ -114,14 +110,17 @@ def latest_pipeline_run() -> dict:
 
 
 @router.post("/pipeline-runs", response_model=RunStarted, status_code=status.HTTP_202_ACCEPTED, summary="Start a run")
-def start_pipeline_run(background: BackgroundTasks, body: RunRequest | None = None,
-                       current: User = Depends(require_manager)) -> RunStarted:
-    """Answers at once. Follow the run with GET /reporting/pipeline-runs/latest."""
+def start_pipeline_run(body: RunRequest | None = None, current: User = Depends(require_manager)) -> RunStarted:
+    """Answers at once: a worker does the work. Follow it with GET /tasks/{task_id}."""
     try:
         run_id = _ask(runs.request_run, body.week_start if body else None, current.uuid)
     except ValueError as error:
         raise HTTPException(422, detail=str(error)) from error
     except runs.AlreadyRunning as error:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"{error}.") from error
-    background.add_task(_run_flow, run_id)
-    return RunStarted(run_id=run_id, status="running")
+    try:
+        task_id = task_queue.enqueue("pipeline.run_weekly_performance", str(run_id))
+    except task_queue.QueueUnavailable as error:
+        runs.fail_run(run_id, "The task queue was not available")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
+    return RunStarted(task_id=task_id, run_id=run_id, status="pending")

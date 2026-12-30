@@ -20,6 +20,8 @@ COPY services/requirements.txt /repo/services/requirements.txt
 RUN uv pip install --no-cache -r /repo/services/requirements.txt
 
 COPY services/api /repo/services/api
+# The task queue. The worker is this same image with another command (see docker-compose.yml).
+COPY services/celery_app.py services/tasks.py services/dead_letters.py services/dead_letters.sql /repo/services/
 # The pipelines behind /reporting.
 COPY data/pipelines /repo/data/pipelines
 COPY data/process /repo/data/process

@@ -264,6 +264,22 @@ class TestCacheAndCoverage:
 
 
 @pytest.fixture
+def worker(pipeline, monkeypatch):
+    """The queue, with a worker that does each task at once. Without Redis."""
+    import task_queue
+
+    sent = []
+
+    def enqueue(name, run_id):
+        sent.append((name, run_id))
+        pipeline.run_requested(uuid.UUID(run_id))
+        return "a-task-id"
+
+    monkeypatch.setattr(task_queue, "enqueue", enqueue)
+    return sent
+
+
+@pytest.fixture
 def manager(api, headers):  # noqa: F811
     from database import users_table
 
@@ -274,11 +290,13 @@ def manager(api, headers):  # noqa: F811
 class TestEndpoints:
     KPI, LATEST, START = "/reporting/weekly-office-program-performance", "/reporting/pipeline-runs/latest", "/reporting/pipeline-runs"
 
-    def test_happy_start_follow_and_read(self, api, pipeline, manager):  # noqa: F811
+    def test_happy_start_follow_and_read(self, api, pipeline, worker, manager):  # noqa: F811
         save(), save("outbound_order_created")
         started = api.post(self.START, headers=manager)
-        assert started.status_code == 202 and started.json()["status"] == "running"
-        latest = api.get(self.LATEST, headers=manager).json()  # the test client waits for the background work
+        assert started.status_code == 202
+        assert started.json() == {"task_id": "a-task-id", "run_id": worker[0][1], "status": "pending"}
+        assert worker[0][0] == "pipeline.run_weekly_performance"
+        latest = api.get(self.LATEST, headers=manager).json()
         assert (latest["run_id"], latest["status"], latest["trigger"], latest["events_read"]) == (
             started.json()["run_id"], "completed", "manual", 2)
         assert log()[0]["triggered_by"] == api.get("/auth/me", headers=manager).json()["uuid"]
@@ -294,7 +312,7 @@ class TestEndpoints:
         older = api.get(self.KPI, params={"week_start": str(last_week() - 9 * WEEK)}, headers=headers)
         assert older.status_code == 404
 
-    def test_edge_backfill_of_one_week(self, api, pipeline, manager):  # noqa: F811
+    def test_edge_backfill_of_one_week(self, api, pipeline, worker, manager):  # noqa: F811
         old = last_week() - 9 * WEEK
         save(week=old)
         assert api.post(self.START, json={"week_start": str(old)}, headers=manager).status_code == 202
@@ -316,10 +334,35 @@ class TestEndpoints:
             assert api.get(path).status_code == 401
         assert api.post(self.START).status_code == 401
 
-    def test_failure_of_prefect_itself_closes_the_run(self, api, pipeline, manager, monkeypatch):  # noqa: F811
+    def test_failure_without_the_queue_closes_the_run(self, api, pipeline, manager, monkeypatch):  # noqa: F811
+        import task_queue
+
+        def unavailable(*_):
+            raise task_queue.QueueUnavailable
+
+        monkeypatch.setattr(task_queue, "enqueue", unavailable)
+        assert api.post(self.START, headers=manager).status_code == 503
+        assert (log()[0]["status"], log()[0]["error"]) == ("failed", "The task queue was not available")
+
+
+class TestForTheWorker:
+    def test_failure_of_prefect_itself_closes_the_run(self, pipeline, monkeypatch):
         monkeypatch.setattr(pipeline, "weekly_office_program_performance", lambda **_: 1 / 0)
-        api.post(self.START, headers=manager)
+        with pytest.raises(ZeroDivisionError):  # the worker has to know, to try again
+            pipeline.run_requested(pipeline.runs.request_run())
         assert (log()[0]["status"], log()[0]["error"][:17]) == ("failed", "ZeroDivisionError")
+
+    def test_which_run_an_attempt_uses(self, pipeline):
+        asked = pipeline.runs.request_run(triggered_by="someone")
+        assert pipeline.runs.run_to_continue(asked) == asked  # the first attempt, or a worker that died
+        pipeline.runs.fail_run(asked, "no")
+        again = pipeline.runs.run_to_continue(asked)  # a retry: a new record for the same weeks
+        assert again != asked
+        first, second = log()
+        assert [second[k] for k in ("trigger", "triggered_by", "window_start", "window_end", "status")] == [
+            *(first[k] for k in ("trigger", "triggered_by", "window_start", "window_end")), "running"]
+        pipeline.run_requested(again)
+        assert pipeline.runs.run_to_continue(asked) is None  # done: a repeated message does nothing
 
 
 def log_is_empty() -> bool:

@@ -324,13 +324,14 @@ def weekly_office_program_performance(
             "events_rejected": rejected, "rows": len(rows), "rows_written": written, "warnings": warnings}
 
 
-def run_requested(run_id: uuid.UUID) -> None:
-    """For the API: run the flow for a run that runs.request_run() already opened."""
+def run_requested(run_id: uuid.UUID) -> dict[str, Any]:
+    """For the worker: run the flow for a run that is already open in the log."""
     try:
-        weekly_office_program_performance(run_id=run_id)
+        return weekly_office_program_performance(run_id=run_id)
     except Exception as error:
         # The hook has already closed it, unless Prefect itself couldn't start.
         runs.fail_run(run_id, f"{type(error).__name__} (details in the Prefect log)")
+        raise
 
 
 def main() -> int:

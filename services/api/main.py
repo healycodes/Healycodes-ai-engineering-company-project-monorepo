@@ -18,7 +18,7 @@ from config import get_settings
 from database import create_tables, inventory_configured, suppliers_table
 import errors
 from reporting.router import router as reporting_router
-from routers import inventory, telemetry
+from routers import inventory, tasks, telemetry
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
 from telemetry import events as telemetry_events
 
@@ -84,6 +84,7 @@ app.include_router(suppliers.router)
 app.include_router(inventory.router)
 app.include_router(telemetry.router)
 app.include_router(reporting_router)
+app.include_router(tasks.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])

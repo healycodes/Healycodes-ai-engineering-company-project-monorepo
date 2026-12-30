@@ -35,6 +35,7 @@ services/api/
   config.py          Settings from environment variables / .env (JWT secret, expiry)
   models.py          Inventory tables for Supabase (SQLModel): Asset, AssetEntry, AssetExit
   schemas.py         Request and response schemas (Pydantic): suppliers and inventory
+  task_queue.py      Puts tasks in the queue and asks for their status. The worker is outside the API
   database.py        Both databases: TinyDB files, and the Supabase engine with get_db (one session per request)
   errors.py          400 field errors for the incident manager, generic 500 for any crash
   seed.py            Loads the BRIEFING suppliers: `uv run seed`
@@ -284,7 +285,7 @@ The Weekly Office & Programme Performance Report. The pipeline is in [`data/pipe
 | ------ | ---- | --- | ------ |
 | `GET` | `/reporting/weekly-office-program-performance` | Logged in | KPIs by office and programme. `?week_start=2026-12-21`, by default the most recent week calculated. `404` if it was never calculated |
 | `GET` | `/reporting/pipeline-runs/latest` | Logged in | Status, times, counts and warnings of the last run. `404` if there is none |
-| `POST` | `/reporting/pipeline-runs` | `admin`, `manager` | `202` with the `run_id`, and the run goes on in the background. `{"week_start": "2026-12-14"}` calculates only that week. `409` if one is running |
+| `POST` | `/reporting/pipeline-runs` | `admin`, `manager` | `202` with a `task_id`, and a worker does the work. Follow it with `GET /tasks/{task_id}` ([task queue](../../docs/async-tasks/README.md)). `{"week_start": "2026-12-14"}` calculates only that week. `409` if one is running |
 
 **Run it by hand**, from the repository root:
 
@@ -443,7 +444,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 402 tests
+uv run pytest          # 414 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 

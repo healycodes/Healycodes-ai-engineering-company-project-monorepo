@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/nightly-export`, on top of `feature/pipeline-subflows`: nightly job that backs up telemetry and runs the pipeline.
+Branch `feature/async-tasks`, on top of `feature/nightly-export`: task queue with Redis and Celery.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/nightly-export`, on top of `feature/pipeline-subflows`: nightly 
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Task queue (DEV-55): Redis, Celery worker and Flower in Docker, the pipeline started by the API runs in the worker, retries, dead letter queue, `GET /tasks/{task_id}` | `services/celery_app.py`, `services/tasks.py`, `services/dead_letters.py`, `services/api/task_queue.py`, `docs/async-tasks/README.md` |
 | Nightly job (DEV-53): backup of the day's telemetry to CSV, start of the pipeline, status and lock in `job_runs`, crontab installer | `scripts/nightly_export.py`, `services/job_runner/`, `tests/scripts/` |
 | Pipeline part 3 of 3: four subflows, 35 unit tests of the KPIs, and the Weekly performance dashboard | `data/pipelines/pipeline.py`, `tests/pipelines/test_pipeline.py`, `uis/backoffice/app/(app)/reporting/` |
 | Weekly business performance pipeline (part 2 of 3): Prefect flow with retries, cache and an optional step, idempotent load, execution log, command line and three `/reporting` endpoints | `data/pipelines/pipeline.py`, `data/pipelines/runs.py`, `data/process/weekly_performance.py`, `services/api/reporting/` |
@@ -77,6 +78,7 @@ Branch `feature/nightly-export`, on top of `feature/pipeline-subflows`: nightly 
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/async-tasks` | Redis, Celery worker, dead letter queue and Flower. Added `celery`, `redis` and `flower` |
 | 2026-12-30 | `feature/nightly-export` | Nightly export script, `job_runs` table, crontab installer and 19 tests |
 | 2026-12-30 | `feature/pipeline-subflows` | Pipeline split into subflows, `tests/pipelines/`, and the `/reporting` page |
 | 2026-12-30 | `feature/pipeline-build` | Weekly pipeline with Prefect, `reporting` schema and endpoints. Added `prefect`. The API image includes `data/pipelines` and `data/process`. 38 new API tests (417 total) |

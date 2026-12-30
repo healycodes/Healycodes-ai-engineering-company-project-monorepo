@@ -293,6 +293,17 @@ ai-engineering-company-project-monorepo/
 
 ---
 
+## Background worker
+
+Long tasks run in a Celery worker, a process of its own, with Redis as the queue.
+
+- **Start:** `docker compose up` starts Redis, the API, the worker and Flower (http://localhost:5555). Without Docker: `uv run --project services/api celery -A services.celery_app worker --loglevel=info`
+- **Stop:** `docker compose stop worker`, or Ctrl+C. It finishes its current task first.
+
+More in [`docs/async-tasks`](./docs/async-tasks/README.md).
+
+---
+
 ## Links
 
 - [4Geeks Academy — AI Engineering](https://4geeksacademy.com/es/programas-de-carrera/ingenieria-ia)

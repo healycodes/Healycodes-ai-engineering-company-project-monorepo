@@ -4,8 +4,9 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
-| API (pytest) | `services/api/tests/` | 402 | 99% on the authentication module, 98% on the whole API |
+| API (pytest) | `services/api/tests/` | 414 | 99% on the authentication module, 98% on the whole API |
 | Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 109 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts`, `lib/reporting.ts` |
+| Worker (pytest) | `tests/workers/` | 6 | A real worker with a real Redis: retries, dead letter queue, and a process that dies halfway |
 | Nightly job (pytest) | `tests/scripts/` | 19 | The script as a real process: status, lock with four copies at once, failures, stops. 10 need PostgreSQL |
 | Pipeline KPIs (pytest) | `tests/pipelines/` | 35 | Every KPI task of `data/pipelines/pipeline.py`, without a database |
 
@@ -82,6 +83,7 @@ Two non-authentication endpoint groups have their own suites, covering valid use
 | Telemetry (`/telemetry/events`) | `test_telemetry.py` | 100% of `routers/telemetry.py`, `telemetry/service.py` and `telemetry/contract.py`, 96% of `telemetry/events.py`. One test compares each event class with `event-schemas.json`. One needs PostgreSQL and is skipped without `TEST_DATABASE_URL` |
 | Technical report (`/telemetry/report`) | `test_telemetry_report.py` | 100% of `telemetry/analysis.py` and `telemetry/report.py`: the numbers of each metric, both ends of the period, days in UTC, filters in the SQL, and the 60-second cache |
 | Weekly pipeline (`data/pipelines/`) and `/reporting` | `tests/pipelines/test_pipeline.py`, `test_weekly_pipeline.py` | The four KPIs, each subflow alone, idempotency, late events, retries, a load that fails halfway, two runs at once, cache, coverage and permissions. The second module needs PostgreSQL and is skipped without `TEST_DATABASE_URL` |
+| Task queue (`/tasks`) | `test_tasks.py` | Status of a task in each phase, unknown ids, and Redis down |
 | Incident manager (`/api/incidents`) | `test_incident_manager.py` | 100% of `routes/incident_manager.py`, `incidents/service.py`, `incidents/models.py` and `incidents/seed.py` |
 | Incident file analyzer (`/api/incidents/analyze`) | `test_incidents.py` | 95% of `routes/incidents.py` |
 
