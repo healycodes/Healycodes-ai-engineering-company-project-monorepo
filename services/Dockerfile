@@ -32,4 +32,5 @@ COPY scripts/seed_incidents.py scripts/incidents-nexova.csv /repo/scripts/
 
 EXPOSE 8000
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# The live notifications never end by themselves: 5 seconds, and then the API stops anyway.
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--timeout-graceful-shutdown", "5"]

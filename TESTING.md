@@ -4,8 +4,8 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
-| API (pytest) | `services/api/tests/` | 421 | 99% on the authentication module, 98% on the whole API |
-| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 113 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts`, `lib/reporting.ts`, `lib/knowledge.ts` |
+| API (pytest) | `services/api/tests/` | 443 | 99% on the authentication module, 98% on the whole API |
+| Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 126 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts`, `lib/reporting.ts`, `lib/knowledge.ts`, `lib/rfp.ts` |
 | Worker (pytest) | `tests/workers/` | 6 | A real worker with a real Redis: retries, dead letter queue, and a process that dies halfway |
 | Nightly job (pytest) | `tests/scripts/` | 19 | The script as a real process: status, lock with four copies at once, failures, stops. 10 need PostgreSQL |
 | Pipeline KPIs (pytest) | `tests/pipelines/test_pipeline.py` | 35 | Every KPI task of `data/pipelines/pipeline.py`, without a database |

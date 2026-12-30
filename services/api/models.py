@@ -1,4 +1,4 @@
-"""Database tables (SQLModel) stored in Supabase: the inventory and the telemetry events.
+"""Database tables (SQLModel) stored in Supabase: the inventory, the telemetry events and the RFP tickets.
 
 Names and fields follow inventory/nexova-BRIEFING.md. Two rules to keep:
 
@@ -9,7 +9,7 @@ The API never returns these classes. See schemas.py for what it returns.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -96,9 +96,37 @@ class TelemetryRecord(SQLModel, table=True):
         sa_column=Column(JSON().with_variant(JSONB, "postgresql"), nullable=False, server_default=text("'{}'")))
 
 
+class Rfp(SQLModel, table=True):
+    """A proposal request from a client: what its document says."""
+
+    __tablename__ = "rfp"
+
+    id: int | None = Field(default=None, primary_key=True)
+    client_name: str
+    client_hq: str
+    services_requested: list[str] = Field(sa_column=Column(JSON().with_variant(JSONB, "postgresql"), nullable=False))
+    scope: str | None = None
+    deadline: date | None = None
+    budget_range: str | None = None
+    departments_needed: list[str] = Field(sa_column=Column(JSON().with_variant(JSONB, "postgresql"), nullable=False))
+
+
+class RfpTicket(SQLModel, table=True):
+    """The work on one proposal request. It starts as `analyzing`."""
+
+    __tablename__ = "rfp_ticket"
+
+    id: int | None = Field(default=None, primary_key=True)
+    rfp_id: int = Field(foreign_key="rfp.id", unique=True)
+    status: str = "analyzing"
+    raw_pdf_path: str | None = None
+    created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+    updated_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+
+
 # Supabase publishes new tables on a public web API. Row level security closes that door:
 # only this backend, which owns the tables, can read or write them.
-for _model in (Asset, AssetEntry, AssetExit, TelemetryRecord):
+for _model in (Asset, AssetEntry, AssetExit, TelemetryRecord, Rfp, RfpTicket):
     event.listen(
         _model.__table__,
         "after_create",

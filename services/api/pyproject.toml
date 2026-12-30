@@ -47,14 +47,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["main.py", "config.py", "emailer.py", "errors.py", "incidents", "models.py", "schemas.py", "database.py", "task_queue.py", "seed.py", "create_admin.py", "routes", "routers", "inventory", "telemetry", "reporting", "users", "auth"]
+only-include = ["main.py", "config.py", "emailer.py", "errors.py", "incidents", "models.py", "schemas.py", "database.py", "task_queue.py", "seed.py", "create_admin.py", "routes", "routers", "inventory", "telemetry", "reporting", "rfp", "users", "auth"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
 
 [tool.coverage.run]
-source = ["auth", "users", "routes", "routers", "inventory", "telemetry", "reporting", "schemas", "incidents", "emailer", "config", "errors", "models", "database", "task_queue", "seed"]
+source = ["auth", "users", "routes", "routers", "inventory", "telemetry", "reporting", "rfp", "schemas", "incidents", "emailer", "config", "errors", "models", "database", "task_queue", "seed"]
 omit = ["tests/*"]
 data_file = ".pytest_cache/.coverage"  # inside an already git-ignored folder
 

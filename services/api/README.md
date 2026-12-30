@@ -14,7 +14,7 @@ The validation and metrics come from the shared package [`packages/shared/python
 cd services/api
 uv sync
 cp .env.example .env     # then set JWT_SECRET_KEY (see below)
-uv run uvicorn main:app --reload --port 8000
+uv run uvicorn main:app --reload --port 8000 --timeout-graceful-shutdown 5
 ```
 
 Interactive docs: http://localhost:8000/docs
@@ -57,6 +57,7 @@ services/api/
     inventory.py     Inventory endpoints
     telemetry.py     POST /telemetry/events and GET /telemetry/report
     knowledge.py     POST /knowledge/query. The logic is in data/pipelines/rag.py
+    rfp.py           RFP tickets and their live notifications. The logic is in rfp/
   inventory/
     service.py       Stock rules and queries
     seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
@@ -456,3 +457,9 @@ One module per endpoint, each split into `TestHappyPath`, `TestEdgeCases` and `T
 `POST /knowledge/query` needs a login. `{"question": "..."}` (3 to 500 characters) answers `{"answer": "..."}`, written by a model from the company's documents. `503` if the AI service or Qdrant is not available, or if the model can't write a reliable answer.
 
 It needs `LLM_API_KEY` and Qdrant, with the documents loaded once. How to do it, and every decision: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+
+## Proposal requests (RFP)
+
+`POST /rfp/tickets` registers a request, `GET /rfp/tickets` lists them, and `GET /rfp/tickets/stream` announces each new one live (SSE, event `rfp_ticket_created`). All need a login, Supabase and Redis. Everything about them: [`docs/rfp-notifications`](../../docs/rfp-notifications/README.md).
+
+Without Docker, start the API with `--timeout-graceful-shutdown 5`. If not, an open dashboard keeps it from stopping or reloading.

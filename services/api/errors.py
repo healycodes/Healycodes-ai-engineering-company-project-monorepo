@@ -78,7 +78,8 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(OperationalError)
     async def database_down(request: Request, exc: OperationalError):
         log.error("Supabase unavailable on %s %s", request.method, request.url.path)
-        what = "Telemetry" if request.url.path.startswith("/telemetry") else "The inventory"
+        area = request.url.path.split("/")[1]
+        what = {"telemetry": "Telemetry", "rfp": "The list of proposal requests"}.get(area, "The inventory")
         return JSONResponse(
             status_code=503,
             content={"detail": f"{what} is not available right now. Please try again in a moment."},
