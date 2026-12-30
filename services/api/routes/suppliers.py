@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from tinydb import Query as Where
 
 from database import lock, suppliers_table
-from models import Category, Country, RateUpdate, StatusUpdate, Supplier, SupplierCreate, SupplierStatus
+from schemas import Category, Country, RateUpdate, StatusUpdate, Supplier, SupplierCreate, SupplierStatus
 from seed import to_document
 from auth.dependencies import get_current_user  # every route in this module needs a valid token
 

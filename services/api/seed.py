@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from tinydb import Query
 
 from database import db_path, lock, suppliers_table
-from models import SupplierCreate
+from schemas import SupplierCreate
 
 SUPPLIERS_SEED = [
     {"name": "LinkedIn Talent Solutions", "country": "Spain", "categories": ["job_boards"], "monthly_rate": 1200.0, "currency": "EUR", "status": "active", "contract_renewal_date": "2025-03-31", "contact_email": "account@linkedin.com", "notes": "Corporate license for job posting and candidate search."},

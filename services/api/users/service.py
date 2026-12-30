@@ -6,6 +6,7 @@ Routes call these functions; they never touch TinyDB directly.
 from __future__ import annotations
 
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
@@ -22,8 +23,19 @@ def _norm(email: str) -> str:
     return email.strip().lower()
 
 
+def _uuid_of(doc) -> str:
+    """The user's permanent id. Accounts created before it existed get one the first time."""
+    if not doc.get("uuid"):
+        with lock:
+            doc = users_table().get(doc_id=doc.doc_id) or doc
+            if not doc.get("uuid"):
+                doc["uuid"] = str(uuid.uuid4())
+                users_table().update({"uuid": doc["uuid"]}, doc_ids=[doc.doc_id])
+    return doc["uuid"]
+
+
 def _user_out(doc) -> User:
-    return User(id=doc.doc_id, email=doc["email"], role=doc["role"], is_active=doc["is_active"],
+    return User(id=doc.doc_id, uuid=_uuid_of(doc), email=doc["email"], role=doc["role"], is_active=doc["is_active"],
                 created_at=doc["created_at"])
 
 
@@ -34,13 +46,14 @@ def _profile_out(doc) -> Profile:
 
 # ----------------------------------------------------------------- users
 
-def create_user(data: UserCreate, role: Role = Role.USER) -> User:
+def create_user(data: UserCreate, role: Role = Role.USER, user_uuid: str | None = None) -> User:
     """Register a user (password hashed) and create the linked profile in the same operation."""
     email = _norm(data.email)
     with lock:
         if users_table().contains(Q.email == email):
             raise HTTPException(status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
         user_id = users_table().insert({
+            "uuid": user_uuid or str(uuid.uuid4()),
             "email": email,
             "hashed_password": hash_password(data.password),
             "is_active": True,
@@ -53,7 +66,8 @@ def create_user(data: UserCreate, role: Role = Role.USER) -> User:
 
 def get_user_doc(user_id: int):
     """Raw TinyDB record, including the hash (used by login and the auth dependency)."""
-    return users_table().get(doc_id=user_id)
+    with lock:  # two requests reading the JSON file at once would break each other
+        return users_table().get(doc_id=user_id)
 
 
 def get_user_by_id(user_id: int) -> User:

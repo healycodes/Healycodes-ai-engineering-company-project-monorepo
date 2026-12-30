@@ -33,8 +33,9 @@ Environment variables are listed in [`.env.example`](./.env.example).
 services/api/
   main.py            FastAPI app, CORS, routers, seeds an empty directory on startup
   config.py          Settings from environment variables / .env (JWT secret, expiry)
-  models.py          Pydantic models (Supplier, SupplierCreate, RateUpdate, StatusUpdate)
-  database.py        TinyDB initialisation (data/suppliers.json, data/auth.json, data/incidents.json)
+  models.py          Inventory tables for Supabase (SQLModel): Asset, AssetEntry, AssetExit
+  schemas.py         Request and response schemas (Pydantic): suppliers and inventory
+  database.py        Both databases: TinyDB files, and the Supabase engine with get_db (one session per request)
   errors.py          400 field errors for the incident manager, generic 500 for any crash
   seed.py            Loads the BRIEFING suppliers: `uv run seed`
   create_admin.py    Creates or promotes an admin: `uv run create-admin`
@@ -51,6 +52,11 @@ services/api/
     suppliers.py     Supplier directory endpoints (protected)
     incidents.py     Incident analysis endpoints (protected)
     incident_manager.py  Incident manager endpoints (protected)
+  routers/
+    inventory.py     Inventory endpoints
+  inventory/
+    service.py       Stock rules and queries
+    seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
   incidents/
     models.py        Incident, IncidentCreate, StatusChange, Summary
     service.py       Service layer: create, list with filters, get, change status, summary
@@ -134,9 +140,10 @@ Every route below needs `Authorization: Bearer <token>`. Without a valid token t
 
 - `/auth/me`, all of `/users` except `POST /users`, all of `/profiles`
 - **Supplier directory (6):** `GET /suppliers`, `POST /suppliers`, `GET /suppliers/{id}`, `PATCH /suppliers/{id}/rate`, `PATCH /suppliers/{id}/status`, `DELETE /suppliers/{id}`
+- **Inventory (4):** `POST /inventory/products`, `POST /inventory/orders/inbound`, `POST /inventory/orders/outbound`, `GET /inventory/orders`
 - **Incident analysis (2):** `POST /api/incidents/analyze`, `GET /api/incidents/results/export`
 
-Public: `POST /users`, `POST /auth/login`, `POST /auth/token`, `GET /api/v1/system/health`, `/docs`.
+Public: `POST /users`, `POST /auth/login`, `POST /auth/token`, `GET /inventory/products`, `GET /inventory/products/{id}`, `GET /api/v1/system/health`, `/docs`.
 
 The backoffice and the tracker log in through `/auth/login` and send the token on every protected call (see their READMEs).
 
@@ -167,6 +174,50 @@ curl localhost:8000/suppliers                                     # 401
 ```
 
 Screenshots: [`docs/screenshots/`](./docs/screenshots/).
+
+## Inventory
+
+Equipment and supplies of both offices, from ticket NXV-0201. Names and rules: [`inventory/nexova-BRIEFING.md`](./inventory/nexova-BRIEFING.md).
+
+### Two databases
+
+| Database | Stores | Opened with |
+| -------- | ------ | ----------- |
+| TinyDB | Users, profiles, suppliers, incidents | `users_table()`, `suppliers_table()`... |
+| Supabase (PostgreSQL) | `asset`, `asset_entry`, `asset_exit` | `Depends(get_db)`, one session per request |
+
+There is no user table in Supabase. Each order stores the `uuid` of its TinyDB user in `user_uuid`. Accounts created before the `uuid` existed get one automatically.
+
+### Set it up
+
+1. In Supabase, open your project and click **Connect**. Choose **Transaction pooler** and **URI**, and copy the link.
+2. Paste it in `services/api/.env` as `DATABASE_URL=...`, with your real database password in place of `[YOUR-PASSWORD]`.
+3. Start the API. It creates the tables and, if there are no assets, loads the BRIEFING data.
+
+`uv run seed-inventory` loads the same data by hand. Without `DATABASE_URL` the rest of the API works and `/inventory` answers `503`.
+
+The tables are created with `create_all()`, which is fine for development. A shared production database needs migrations (Alembic).
+
+### Endpoints
+
+| Method | Path | Login | Result |
+| ------ | ---- | ----- | ------ |
+| `GET` | `/inventory/products` | no | Every asset with `current_stock`. Filter with `?office=Miami` |
+| `POST` | `/inventory/products` | yes | `201`, starts with zero stock. `409` if the SKU exists |
+| `GET` | `/inventory/products/{id}` | no | One asset. `404` if it doesn't exist |
+| `POST` | `/inventory/orders/inbound` | yes | `201`, adds stock |
+| `POST` | `/inventory/orders/outbound` | yes | `201`, removes stock. `400` if there isn't enough |
+| `GET` | `/inventory/orders` | yes | Entries and exits with their asset, newest first. Filter with `?office=Valencia` |
+
+`GET /inventory/orders` needs a login because `assigned_to` can hold an employee's name.
+
+### Rules
+
+- **Stock is calculated, never stored:** entries minus exits. There is no stock column and no route to edit it. Sending `current_stock` gives `422`.
+- **An exit can't leave negative stock.** The asset row is locked while its stock is checked, so two people can't take the last unit at the same time.
+- **`assigned_to`** is required for an `allocation` and must be null for a `consumption`. The API and the database both check it.
+- **One query for the list of assets, two for the orders**, however many there are.
+- **Row level security is on** for the three tables, so Supabase's public API can't read them.
 
 ## Supplier directory
 

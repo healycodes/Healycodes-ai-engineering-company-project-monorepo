@@ -23,7 +23,7 @@ class TestHappyPath:
     def test_name_and_contact_data_live_on_the_profile_not_the_user(self, client):
         _register(client, name="Ana")
         raw_user = database.users_table().all()[0]
-        assert set(raw_user) == {"email", "hashed_password", "is_active", "role", "created_at"}
+        assert set(raw_user) == {"uuid", "email", "hashed_password", "is_active", "role", "created_at"}
 
     def test_only_a_bcrypt_hash_is_stored(self, client):
         _register(client, password="plain-text-pw")
