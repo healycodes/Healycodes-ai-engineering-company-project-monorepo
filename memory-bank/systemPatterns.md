@@ -63,5 +63,5 @@ Decision guide: has screens → `uis/`. Exposes an API or runs in the background
 - Copy and facts for the website live in one typed file, `uis/website/content/site.ts`. Components only render it.
 - Domain types and business rules are written once in `packages/shared` and imported as `@repo/shared-types`, never copied into an app. Each app sets `transpilePackages` and `turbopack.root` (the repo root) in `next.config.ts` to compile it.
 - The backoffice reads data through `uis/backoffice/lib/data.ts` only, so swapping the synthetic sample data for calls to the planned `services/api` touches one file.
-- Telemetry goes through `track()` in `uis/backoffice/lib/telemetry.ts`. A new event needs an entry in `docs/telemetry/`, in `lib/telemetryEvents.ts`, and then the call. Components never call the endpoint themselves.
+- Telemetry goes through `track()` in `uis/backoffice/lib/telemetry.ts`. A new event needs an entry in `docs/telemetry/`, in `lib/telemetryEvents.ts` and in `services/api/telemetry/contract.py`, and then the call. Components never call the endpoint themselves.
 - Every score or ranking on screen shows its reasons (`explainCandidateScore`) and says the consultant decides.

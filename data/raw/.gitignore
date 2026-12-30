@@ -1,0 +1,3 @@
+# Backups of telemetry_events. They have ids of real users, so they stay out of the repository.
+telemetry_*.csv
+.telemetry_*

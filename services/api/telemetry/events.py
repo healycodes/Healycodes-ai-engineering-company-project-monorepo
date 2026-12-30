@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 
 from auth.dependencies import get_current_user
 from models import Asset
@@ -40,7 +41,7 @@ def _user_uuid(request: Request) -> str:
 
 def _emit(request: Request, event_type: str, properties: dict) -> None:
     try:
-        service.receive([TelemetryEvent(
+        service.store_own(TelemetryEvent(
             eventId=str(uuid.uuid4()),
             timestamp=datetime.now(timezone.utc),
             sessionId=_header(request, "x-session-id") or "api-direct",
@@ -49,7 +50,7 @@ def _emit(request: Request, event_type: str, properties: dict) -> None:
             schemaVersion=SCHEMA_VERSION,
             requestId=_header(request, "x-request-id") or str(uuid.uuid4()),
             properties=properties,
-        )], source="api")
+        ))
     except Exception:
         log.exception("Could not record %s", event_type)
 
@@ -89,5 +90,6 @@ async def watch_requests(request: Request, call_next):
     response = await call_next(request)
     if response.status_code == 403 and request.headers.get("authorization"):
         endpoint = re.sub(r"/\d+", "/{id}", request.url.path)
-        _emit(request, "permission_denied", {"endpoint": endpoint, "method": request.method})
+        # Saving waits for the database, so it runs in a thread and other requests go on.
+        await run_in_threadpool(_emit, request, "permission_denied", {"endpoint": endpoint, "method": request.method})
     return response

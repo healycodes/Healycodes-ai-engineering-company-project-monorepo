@@ -5,6 +5,7 @@ import {
 } from "@repo/shared-types/domain";
 import type { ProcessStage } from "@repo/shared-types/types";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ProposalRequests } from "@/components/rfp/ProposalRequests";
 import { Badge } from "@/components/ui/Badge";
 import { BarList } from "@/components/ui/BarList";
 import { Card } from "@/components/ui/Card";
@@ -29,6 +30,8 @@ export default function DashboardPage() {
         title="Talent Selection dashboard"
         description="Live view of the candidate pool and open searches, computed on screen by the Milestone 2 domain logic in packages/shared."
       />
+
+      <ProposalRequests />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
         <StatTile
