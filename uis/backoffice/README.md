@@ -68,6 +68,7 @@ Screenshots: [`docs/screenshots/`](./docs/screenshots/).
 - **When:** every 10 seconds, or as soon as there are 20 events. When the tab is hidden or closed, the rest goes out with `navigator.sendBeacon`.
 - **If it fails:** 3 more tries, after 1, 2 and 4 seconds. The screens keep working.
 - **To see it:** open the browser tools, **Network** tab, filter by `telemetry`, and use the app for 10 seconds.
+  [What it looks like](./docs/screenshots/telemetry-batch-devtools.png).
 - **To turn it off:** leave `NEXT_PUBLIC_TELEMETRY_ENDPOINT` empty.
 
 ## Business rules it respects
