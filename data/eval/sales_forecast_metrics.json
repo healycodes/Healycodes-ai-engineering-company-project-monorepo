@@ -1,0 +1,16 @@
+{
+  "test_months": 24,
+  "mse_usd2": 1120054012,
+  "rmse_usd": 33467,
+  "rmse_pct_of_average_month": 3.49,
+  "mape_pct": 2.99,
+  "gini": 0.876,
+  "psi_revenue": 3.568,
+  "psi_revenue_scaled": 0.142,
+  "k2_score": 1.372,
+  "k2_p_value": 0.504,
+  "months_inside_range": 21,
+  "mape_same_month_last_year_pct": 4.98,
+  "mape_24_months_ahead_pct": 3.26,
+  "mape_train_out_of_bag_pct": 3.18
+}
