@@ -126,10 +126,14 @@ def create_tables() -> None:
     add_missing_columns(get_engine())
 
 
-def get_db() -> Iterator[Session]:
-    """One session per request. Use it with Depends(get_db)."""
+def require_database() -> None:
     if not inventory_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail="The Supabase database is not configured. Set DATABASE_URL.")
+
+
+def get_db() -> Iterator[Session]:
+    """One session per request. Use it with Depends(get_db)."""
+    require_database()
     with Session(get_engine()) as session:
         yield session

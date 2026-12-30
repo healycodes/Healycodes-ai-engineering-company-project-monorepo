@@ -54,7 +54,7 @@ services/api/
     incident_manager.py  Incident manager endpoints (protected)
   routers/
     inventory.py     Inventory endpoints
-    telemetry.py     POST /telemetry/events
+    telemetry.py     POST /telemetry/events and GET /telemetry/report
   inventory/
     service.py       Stock rules and queries
     seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
@@ -65,6 +65,8 @@ services/api/
     contract.py      What each event may contain, and its level and value
     service.py       Checks each event and saves the valid ones in one INSERT
     events.py        The two events only the API can see
+    analysis.py      The metrics of the technical report (Pandas)
+    report.py        Puts them together and keeps the result for 60 seconds
   incidents/
     models.py        Incident, IncidentCreate, StatusChange, Summary
     service.py       Service layer: create, list with filters, get, change status, summary
@@ -249,6 +251,29 @@ The events and their rules are in [`docs/telemetry/telemetry-plan.md`](../../doc
 - **The API creates two events itself:** `direct_stock_edit_rejected` and `permission_denied`. The backoffice can't see them.
 - `TELEMETRY_ENDPOINT` in `.env` is the address of the collector. The backoffice reads its own copy, `NEXT_PUBLIC_TELEMETRY_ENDPOINT`.
 
+### Technical report
+
+`GET /telemetry/report` needs a login. It answers how healthy the system is, not how the business is doing.
+
+| Parameter | Meaning | Default |
+| --------- | ------- | ------- |
+| `start_date` | ISO 8601, included | 7 days before the end |
+| `end_date` | ISO 8601, not included | Now |
+
+A date without a time zone is read as UTC. `422` if the start is not before the end.
+
+| Metric | Question | One row per |
+| ------ | -------- | ----------- |
+| `events_per_day` | Which events occur, and how often? | Day and event type |
+| `error_rate_by_type` | What share of each day's events are errors, and of which type? | Day and error type, also with 0 errors |
+| `api_latency_per_day` | How long does each endpoint take to answer? | Day, endpoint and method |
+| `auth_failure_rate` | What share of the logins fail? | Day |
+
+- **Each metric is one function** in `telemetry/analysis.py`. The database filters the period and the event types, and Pandas does the rest.
+- **Latency is weighted.** The backoffice records every call of 1 second or more, but only 1 in 10 of the rest. Each row counts as `1 / sample_rate` calls. A plain average would make the API look slower than it is.
+- **Failed logins include all reasons**, also a mistyped password and a network error.
+- **The result is kept for 60 seconds** per period, in the memory of each API process. The default period is kept too.
+
 ## Supplier directory
 
 ### Seed the database
@@ -389,7 +414,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 353 tests
+uv run pytest          # 379 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 

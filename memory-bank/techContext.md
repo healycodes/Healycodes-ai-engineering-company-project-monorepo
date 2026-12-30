@@ -33,6 +33,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Telemetry: one envelope for every event, `entity_action` names, and a closed allowlist of properties per event (`additionalProperties: false`). No personal data, only the user's `uuid` | `docs/telemetry/telemetry-plan.md` |
 | Telemetry is sent only through `track()` in `uis/backoffice/lib/telemetry.ts`, with no library. The collector `POST /telemetry/events` is public, because failed logins have no token. CORS allows credentials because `sendBeacon` always asks for them; no cookies are used | `uis/backoffice/README.md`, `services/api/README.md` |
 | Telemetry events are saved in Supabase and never changed. Their id is the `eventId`, so a repeated batch is saved once. The allowlists are Pydantic classes in `telemetry/contract.py`, compared with `event-schemas.json` by a test, so no JSON Schema library is needed | `services/api/README.md` |
+| The technical report uses Pandas, after the database has filtered the period and the event types. Its cache is in memory, so each API process has its own | `services/api/README.md` |
 | New inventory columns are added on start by `inventory/upgrade.py` (`ADD COLUMN IF NOT EXISTS`), until there are migrations | `services/api/README.md` |
 | Inventory: SQLModel on Supabase (transaction pooler). `current_stock` is always calculated. Tables are made with `create_all()` until migrations are needed, with row level security on. Database tables live in `models.py`, Pydantic schemas in `schemas.py` | `services/api/README.md`, `services/api/inventory/nexova-BRIEFING.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
@@ -48,7 +49,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 
 - **Small team:** six people in technology. Prefer one deployable backend and simple tooling over many moving parts.
 - **Legacy systems stay for now:** HubSpot (CRM), legacy Zendesk (helpdesk), a home-built ATS from the 2010s and Google Workspace. New code integrates with them through an integrations layer instead of replacing them in one go.
-- **Little observability yet:** telemetry events are saved in Supabase, but there are no reports or alerts and no centralised logging, so new services must log in a structured way from day one.
+- **Little observability yet:** telemetry events are saved in Supabase and have a technical report, but there are no alerts and no centralised logging, so new services must log in a structured way from day one.
 - **Personal data:** candidate CVs and profiles are treated under GDPR (see `productContext.md`). No real personal data in the repo, in logs or in prompts sent to unapproved services.
 - **Secrets:** only in environment variables. `.env` files are ignored by git. Each app commits a `.env.example`.
 - **Pinned framework versions:** the tracker pins exact `next`, `react` and `react-dom` versions. Upgrades are separate, deliberate changes.

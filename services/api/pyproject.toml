@@ -17,6 +17,7 @@ dependencies = [
     "httpx>=0.27",
     "sqlmodel>=0.0.49",
     "psycopg2-binary>=2.9.13",
+    "pandas>=2.2",
 ]
 
 [project.scripts]

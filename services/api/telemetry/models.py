@@ -37,3 +37,13 @@ class BatchStored(BaseModel):
     received: int
     stored: int  # valid events, now in the table. One that was already there also counts
     rejected: int
+
+
+class ReportPeriod(BaseModel):
+    from_: str = Field(alias="from")
+    to: str
+
+
+class Report(BaseModel):
+    period: ReportPeriod
+    metrics: dict[str, list[dict[str, Any]]]

@@ -164,7 +164,7 @@ class TestStorage:
     def test_nothing_changes_or_deletes_an_event(self, api):  # noqa: F811
         paths = api.get("/openapi.json").json()["paths"]
         assert {path: list(methods) for path, methods in paths.items() if "telemetry" in path} == {
-            "/telemetry/events": ["post"]}
+            "/telemetry/events": ["post"], "/telemetry/report": ["get"]}
 
     def test_table_has_its_indexes(self, api):  # noqa: F811
         import database
