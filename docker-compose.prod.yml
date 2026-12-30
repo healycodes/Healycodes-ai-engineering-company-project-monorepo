@@ -7,11 +7,28 @@
 
 services:
   api:
-    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "5"]
     volumes: !reset
       # Only the TinyDB files, so users and incidents survive a rebuild.
       - api-data:/repo/services/api/data
     restart: always
+
+  qdrant:
+    ports: !reset []
+    restart: always
+
+  redis:
+    ports: !reset []
+    restart: always
+
+  worker:
+    volumes: !reset []
+    restart: always
+
+  # Only for development: it shows the tasks to anyone who opens it. Start it with --profile monitoring.
+  flower:
+    volumes: !reset []
+    profiles: ["monitoring"]
 
   ui:
     environment:

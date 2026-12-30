@@ -1,0 +1,10 @@
+{
+  "about": "Questions for the evals of the agent. scripts/record_agent_traces.py asks them to the real agent and saves its traces in agent-traces.json. tests/pipelines/test_agent_evals.py reads those traces.",
+  "questions": {
+    "price": "How much does an 8-week training program cost?",
+    "discount": "Can we lower the fee from 22% to 15% for a big client?",
+    "replacement": "What happens if the person we hired leaves after four months?",
+    "outside": "What is the weather in Valencia tomorrow?",
+    "empty": "   "
+  }
+}

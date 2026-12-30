@@ -1,0 +1,5 @@
+# Schedule of the nightly job. Install it with: scripts/install_nightly_cron.sh
+#
+# 03:15 every day, in the time zone of the server. The script itself works in UTC. At that time the
+# UTC day is over in Valencia (summer and winter), Miami and any server in UTC, and the offices are closed.
+15 3 * * * cd @ROOT@ && @UV@ run --project services/api python scripts/nightly_export.py >> @ROOT@/scripts/logs/nightly_export.log 2>&1

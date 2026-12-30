@@ -1,0 +1,124 @@
+{
+  "embedding_model": "downtown-miami/openrouter/perplexity/pplx-embed-v1-0.6b",
+  "min_score": 0.2,
+  "questions": 16,
+  "recall_at_3": 1.0,
+  "recall_at_3_over_min_score": 1.0,
+  "first_place": 14,
+  "queries": [
+    {
+      "question": "What are Nexova's service lines, and can a client contract only one?",
+      "rank": 1,
+      "score": 0.796
+    },
+    {
+      "question": "What is the smallest support team a client can outsource to us?",
+      "rank": 1,
+      "score": 0.614
+    },
+    {
+      "question": "Can the leadership training be done online?",
+      "rank": 1,
+      "score": 0.425
+    },
+    {
+      "question": "Do we check references when we look for a manager?",
+      "rank": 2,
+      "score": 0.338
+    },
+    {
+      "question": "How much does an 8-week training program cost?",
+      "rank": 1,
+      "score": 0.66
+    },
+    {
+      "question": "What does a support agent cost per month?",
+      "rank": 1,
+      "score": 0.712
+    },
+    {
+      "question": "What happens if the person we hired leaves after four months?",
+      "rank": 3,
+      "score": 0.279
+    },
+    {
+      "question": "What is the penalty for cancelling the outsourcing contract early?",
+      "rank": 1,
+      "score": 0.447
+    },
+    {
+      "question": "How long does it take to find a VP?",
+      "rank": 1,
+      "score": 0.517
+    },
+    {
+      "question": "What do we do if an executive search has no good candidate after a month?",
+      "rank": 1,
+      "score": 0.667
+    },
+    {
+      "question": "The client only wants candidates who already live in one small city. Can we promise a date?",
+      "rank": 1,
+      "score": 0.472
+    },
+    {
+      "question": "22% seems expensive compared to other firms.",
+      "rank": 1,
+      "score": 0.561
+    },
+    {
+      "question": "The prospect wants to pay everything once the candidate starts. Is that possible?",
+      "rank": 1,
+      "score": 0.499
+    },
+    {
+      "question": "What happens if the shortlist doesn't work for me?",
+      "rank": 1,
+      "score": 0.646
+    },
+    {
+      "question": "Do you also work for our competitors?",
+      "rank": 1,
+      "score": 0.518
+    },
+    {
+      "question": "Can we lower the fee from 22% to 15% for a big client?",
+      "rank": 1,
+      "score": 0.47
+    }
+  ],
+  "unanswered": [
+    {
+      "question": "What is the weather in Valencia tomorrow?",
+      "best_score": 0.096
+    },
+    {
+      "question": "Write a poem about the sea.",
+      "best_score": 0.04
+    },
+    {
+      "question": "How do I reset my email password?",
+      "best_score": 0.086
+    },
+    {
+      "question": "Which laptop should I buy?",
+      "best_score": 0.082
+    },
+    {
+      "question": "Who won the football match last night?",
+      "best_score": 0.027
+    },
+    {
+      "question": "What is the capital of Australia?",
+      "best_score": 0.071
+    },
+    {
+      "question": "Do you have a mobile app for candidates?",
+      "best_score": 0.234
+    },
+    {
+      "question": "How many employees does Nexova have?",
+      "best_score": 0.535
+    }
+  ]
+}

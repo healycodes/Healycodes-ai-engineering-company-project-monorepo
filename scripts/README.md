@@ -20,4 +20,8 @@ Customer emails are never printed or exported. Invalid records are listed by `ti
 
 The logic lives in [`packages/shared/python`](../packages/shared/python) and is shared with `services/api`.
 
+## `nightly_export.py` — nightly job
+
+Backs up yesterday's telemetry to `data/raw/` and runs the data pipeline. How to run it, its schedule and its control table: [`services/job_runner`](../services/job_runner/README.md).
+
 > _Spanish version: [README.es.md](./README.es.md)._

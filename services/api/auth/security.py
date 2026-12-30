@@ -62,6 +62,11 @@ def decode_access_token(token: str) -> tuple[int, int]:
         raise TokenError("Invalid token.") from exc
 
 
+def access_token_expiry(token: str) -> int:
+    """When a token that was already checked stops working, in seconds since 1970."""
+    return int(jwt.get_unverified_claims(token)["exp"])
+
+
 # ----------------------------------------------------------------- password reset tokens
 
 def hash_token_id(jti: str) -> str:

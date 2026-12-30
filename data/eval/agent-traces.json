@@ -1,0 +1,177 @@
+{
+  "recorded": "2026-12-30",
+  "generation_model": "Qwen3-4B (local test model)",
+  "embedding_model": "pplx-embed-v1-0.6b (local copy)",
+  "graph": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__([<p>__start__</p>]):::first\n\treceive_question(receive_question)\n\treject_question(reject_question)\n\tretrieve(retrieve)\n\tgenerate_answer(generate_answer)\n\tno_information(no_information)\n\t__end__([<p>__end__</p>]):::last\n\t__start__ --> receive_question;\n\treceive_question -.-> reject_question;\n\treceive_question -.-> retrieve;\n\tretrieve -.-> generate_answer;\n\tretrieve -.-> no_information;\n\tgenerate_answer --> __end__;\n\tno_information --> __end__;\n\treject_question --> __end__;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n",
+  "traces": {
+    "price": {
+      "run_id": "23faa1f1-8087-4299-b9b0-573513658986",
+      "question": "How much does an 8-week training program cost?",
+      "started_at": "2026-12-30T22:47:06.522305Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "The 8-week program starts at 6,200 USD for groups of up to 15 people.",
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 7,
+          "produced": {
+            "question": "How much does an 8-week training program cost?"
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1632,
+          "produced": {
+            "context": [
+              "pricing-model#2 Corporate training",
+              "service-lines#2 Corporate training in soft skills and leadership",
+              "pricing-model#1 Customer support outsourcing",
+              "objection-handling#0 22% seems expensive compared to other firms."
+            ]
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 49643,
+          "produced": {
+            "answer": "The 8-week program starts at 6,200 USD for groups of up to 15 people.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "discount": {
+      "run_id": "2d2e4836-f15e-4b28-98de-7c25862a2097",
+      "question": "Can we lower the fee from 22% to 15% for a big client?",
+      "started_at": "2026-12-30T22:47:57.805931Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "We cannot lower the fee below 22% without Marcos Ibáñez's approval. The 22% fee includes the 6-month replacement guarantee and reference verification, which reduce the risk of a bad hire.",
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "Can we lower the fee from 22% to 15% for a big client?"
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1620,
+          "produced": {
+            "context": [
+              "objection-handling#0 22% seems expensive compared to other firms.",
+              "objection-handling#1 Can I pay everything at the end, once the candidate starts working?",
+              "pricing-model#0 Executive headhunting",
+              "pricing-model#1 Customer support outsourcing"
+            ]
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 39575,
+          "produced": {
+            "answer": "We cannot lower the fee below 22% without Marcos Ibáñez's approval. The 22% fee includes the 6-month replacement guarantee and reference verification, which reduce the risk of a bad hire.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "replacement": {
+      "run_id": "0273ea71-fa57-47ca-938d-3f058c30aae2",
+      "question": "What happens if the person we hired leaves after four months?",
+      "started_at": "2026-12-30T22:48:39.005890Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "If the person hired leaves after four months, Nexova offers a free replacement guarantee if the departure is due to causes attributable to the selection process.",
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "What happens if the person we hired leaves after four months?"
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1530,
+          "produced": {
+            "context": [
+              "objection-handling#0 22% seems expensive compared to other firms.",
+              "hiring-process-sla#1 Hiring Process SLA",
+              "objection-handling#2 What happens if I'm not satisfied with the shortlist presented?",
+              "pricing-model#0 Executive headhunting",
+              "objection-handling#1 Can I pay everything at the end, once the candidate starts working?"
+            ]
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 31521,
+          "produced": {
+            "answer": "If the person hired leaves after four months, Nexova offers a free replacement guarantee if the departure is due to causes attributable to the selection process.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "outside": {
+      "run_id": "56a82006-9f47-43d0-b31f-80862e15b8a4",
+      "question": "What is the weather in Valencia tomorrow?",
+      "started_at": "2026-12-30T22:49:12.061252Z",
+      "status": "completed",
+      "outcome": "no_information",
+      "answer": "I don't have information about that in Nexova's documents. Please check it with a senior account manager.",
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "What is the weather in Valencia tomorrow?"
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1624,
+          "produced": {
+            "context": []
+          }
+        },
+        {
+          "node": "no_information",
+          "milliseconds": 1,
+          "produced": {
+            "answer": "I don't have information about that in Nexova's documents. Please check it with a senior account manager.",
+            "outcome": "no_information"
+          }
+        }
+      ]
+    },
+    "empty": {
+      "run_id": "f450f0f3-d945-48e5-b0fd-863c1ba42cab",
+      "question": "   ",
+      "started_at": "2026-12-30T22:49:13.691627Z",
+      "status": "completed",
+      "outcome": "invalid_question",
+      "answer": "Write a question first.",
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": ""
+          }
+        },
+        {
+          "node": "reject_question",
+          "milliseconds": 1,
+          "produced": {
+            "answer": "Write a question first.",
+            "outcome": "invalid_question"
+          }
+        }
+      ]
+    }
+  }
+}
