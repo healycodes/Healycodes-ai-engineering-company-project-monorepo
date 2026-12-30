@@ -7,6 +7,7 @@ import { logout } from "@/lib/auth";
 
 const nav = [
   { href: "/", label: "Dashboard", hint: "Pipeline KPIs" },
+  { href: "/knowledge", label: "Sales assistant", hint: "Prices, times, objections" },
   { href: "/candidates", label: "Candidates", hint: "Filter, sort, search" },
   { href: "/matching", label: "Vacancy matching", hint: "Ranked shortlists" },
   { href: "/checks", label: "Data checks", hint: "Validation rules" },
@@ -14,6 +15,8 @@ const nav = [
   { href: "/incidents", label: "Incident analysis", hint: "Support ticket CSV" },
   { href: "/suppliers", label: "Suppliers", hint: "Directory and rates" },
   { href: "/inventory", label: "Inventory", hint: "Assets, entries and exits" },
+  { href: "/reporting", label: "Weekly performance", hint: "Cost, deliveries, shortages" },
+  { href: "/telemetry", label: "System health", hint: "Events, errors, latency" },
 ];
 
 export function Sidebar() {

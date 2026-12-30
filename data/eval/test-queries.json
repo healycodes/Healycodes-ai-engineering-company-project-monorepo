@@ -1,0 +1,31 @@
+{
+  "about": "Questions for the knowledge base. 'expected' is the chunk with the answer: document and section, as stored in Qdrant. 'unanswered' has questions that the documents don't cover.",
+  "queries": [
+    {"question": "What are Nexova's service lines, and can a client contract only one?", "expected": {"source_document": "service-lines", "section": "Service Lines"}},
+    {"question": "What is the smallest support team a client can outsource to us?", "expected": {"source_document": "service-lines", "section": "Customer support team outsourcing"}},
+    {"question": "Can the leadership training be done online?", "expected": {"source_document": "service-lines", "section": "Corporate training in soft skills and leadership"}},
+    {"question": "Do we check references when we look for a manager?", "expected": {"source_document": "service-lines", "section": "Executive and mid-management headhunting"}},
+    {"question": "How much does an 8-week training program cost?", "expected": {"source_document": "pricing-model", "section": "Corporate training"}},
+    {"question": "What does a support agent cost per month?", "expected": {"source_document": "pricing-model", "section": "Customer support outsourcing"}},
+    {"question": "What happens if the person we hired leaves after four months?", "expected": {"source_document": "pricing-model", "section": "Executive headhunting"}},
+    {"question": "What is the penalty for cancelling the outsourcing contract early?", "expected": {"source_document": "pricing-model", "section": "Customer support outsourcing"}},
+    {"question": "How long does it take to find a VP?", "expected": {"source_document": "hiring-process-sla", "section": "Committed delivery times by search type"}},
+    {"question": "What do we do if an executive search has no good candidate after a month?", "expected": {"source_document": "hiring-process-sla", "chunk_index": 1, "section": "Hiring Process SLA"}},
+    {"question": "The client only wants candidates who already live in one small city. Can we promise a date?", "expected": {"source_document": "hiring-process-sla", "chunk_index": 2, "section": "Hiring Process SLA"}},
+    {"question": "22% seems expensive compared to other firms.", "expected": {"source_document": "objection-handling", "section": "22% seems expensive compared to other firms."}},
+    {"question": "The prospect wants to pay everything once the candidate starts. Is that possible?", "expected": {"source_document": "objection-handling", "section": "Can I pay everything at the end, once the candidate starts working?"}},
+    {"question": "What happens if the shortlist doesn't work for me?", "expected": {"source_document": "objection-handling", "section": "What happens if I'm not satisfied with the shortlist presented?"}},
+    {"question": "Do you also work for our competitors?", "expected": {"source_document": "objection-handling", "section": "Do you work with companies in my same sector that are direct competitors?"}},
+    {"question": "Can we lower the fee from 22% to 15% for a big client?", "expected": {"source_document": "objection-handling", "section": "22% seems expensive compared to other firms."}}
+  ],
+  "unanswered": [
+    "What is the weather in Valencia tomorrow?",
+    "Write a poem about the sea.",
+    "How do I reset my email password?",
+    "Which laptop should I buy?",
+    "Who won the football match last night?",
+    "What is the capital of Australia?",
+    "Do you have a mobile app for candidates?",
+    "How many employees does Nexova have?"
+  ]
+}

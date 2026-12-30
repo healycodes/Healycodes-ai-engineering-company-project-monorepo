@@ -17,7 +17,9 @@ from sqlalchemy.exc import OperationalError
 from config import get_settings
 from database import create_tables, inventory_configured, suppliers_table
 import errors
-from routers import inventory, telemetry
+from reporting.router import router as reporting_router
+from routers import inventory, knowledge, rfp, tasks, telemetry
+from rfp.stream import Listener
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
 from telemetry import events as telemetry_events
 
@@ -27,7 +29,7 @@ log = logging.getLogger("nexova.api")
 def start_inventory(with_seed: bool) -> None:
     """Prepare the Supabase tables. The rest of the API still works if Supabase is down."""
     if not inventory_configured():
-        log.warning("DATABASE_URL is not set: /inventory answers 503.")
+        log.warning("DATABASE_URL is not set: /inventory and /telemetry answer 503.")
         return
     try:
         create_tables()
@@ -41,7 +43,7 @@ def start_inventory(with_seed: bool) -> None:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app: FastAPI):
     get_settings()  # fail fast with a clear message if JWT_SECRET_KEY is missing
     # The directory must never start empty in a demo: seed on first start.
     with_seed = os.getenv("SEED_ON_STARTUP", "true").lower() == "true"
@@ -50,7 +52,9 @@ async def lifespan(_: FastAPI):
 
         seed()
     start_inventory(with_seed)
+    app.state.rfp_listener = Listener()
     yield
+    await app.state.rfp_listener.close()
 
 
 app = FastAPI(
@@ -82,6 +86,10 @@ errors.install(app)
 app.include_router(suppliers.router)
 app.include_router(inventory.router)
 app.include_router(telemetry.router)
+app.include_router(reporting_router)
+app.include_router(tasks.router)
+app.include_router(knowledge.router)
+app.include_router(rfp.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])
