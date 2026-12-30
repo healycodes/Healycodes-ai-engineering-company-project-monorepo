@@ -64,6 +64,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `uis/website/**` | `cd uis/website && npm ci && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/application` and an unknown URL (404 page) with no browser console errors |
 | `uis/backoffice/**` | `cd uis/backoffice && npm ci && npm test && npm run lint && npm run typecheck && npm run build`, then `npm run start` and check `/`, `/candidates`, `/matching`, `/checks`, `/incident-manager`, `/incidents` and `/suppliers` (with `services/api` running) with no browser console errors |
 | `packages/shared/**` | `cd packages/shared && npm test`, then run the website and backoffice checks, because both import it |
+| `data/pipelines/**` or `data/process/**` | `uv run --project services/api python -m pytest tests/pipelines/test_pipeline.py`, from the root |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
 | `services/api/**`, `data/pipelines/**`, `data/process/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `docker-compose*.yml`, `uis/Dockerfile`, `services/Dockerfile`, `uis/start.sh` | `cp .env.example .env` (set `JWT_SECRET_KEY`), `docker compose up --build`, then open http://localhost:3000, http://localhost:3001 and http://localhost:3001/backend/api/health; edit a file and confirm it reloads |

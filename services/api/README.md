@@ -294,6 +294,8 @@ uv run --project services/api python data/pipelines/pipeline.py --week 2026-12-2
 uv run --project services/api python data/pipelines/pipeline.py --serve              # stay on, every Monday 06:00 UTC
 ```
 
+- **Unit tests of each KPI**, without a database: `uv run --project services/api python -m pytest tests/pipelines/test_pipeline.py`, from the repository root.
+- **The dashboard** is `/reporting` in the backoffice.
 - **The first run creates** the `reporting` schema and its two tables in Supabase. No other table is written.
 - **This week is never in the report.** It enters on Monday, when it is closed.
 - **A warning about coverage** means that there are orders without telemetry events, such as the ones from before telemetry existed.
@@ -441,7 +443,7 @@ Each row is checked with the analyzer's rules. The 4 invalid rows are listed by 
 ## Tests
 
 ```bash
-uv run pytest          # 417 tests
+uv run pytest          # 402 tests
 uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 

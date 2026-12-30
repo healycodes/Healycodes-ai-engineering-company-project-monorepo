@@ -357,3 +357,30 @@ In a new module, `services/api/reporting/`, separate from `services/api/telemetr
 | Weeks are cut at 00:00 UTC, so Sunday night in Miami belongs to the next week | Follow the BRIEFING (UTC) | Laura |
 | A lost event makes the cost too low, although the order exists | Show the coverage next to the report. Reading the cost from `asset_entry` would be exact, but the BRIEFING sets `telemetry_events` as the source | Sergio (CTO) |
 | The API image doesn't include `data/` today | Part 2 adds it to `services/Dockerfile`, so the endpoints can import from `data/pipelines/` | Technology |
+
+## 12. Part 3: subflows, tests and dashboard
+
+Added when the pipeline was taken to production level. Sections 1 to 11 are the original design.
+
+**Subflows.** The main flow only coordinates. Each phase can run alone, with everything it needs as a parameter:
+
+| Subflow | Input → output | Tasks |
+| --- | --- | --- |
+| `extract_office_programme_events` | Window → events | `read_telemetry_events` |
+| `transform_weekly_kpis` | Events → rows, and events set aside | `set_aside_invalid_events`, `material_cost_per_office_programme`, `kits_delivered`, `shortage_frequency`, `cost_variance_frequency`, `weekly_kpi_rows` |
+| `load_weekly_office_program_performance` | Run, window, rows → rows changed | `upsert_weekly_kpis` |
+| `check_order_coverage` (optional, `return_state=True`) | Window, events → orders, warnings | `compare_events_with_orders` |
+
+These names replace `extract_events`, `transform_weekly_performance`, `load_weekly_performance` and `check_coverage` of section 8. `open_run`, `record_phase` and `close_run` stay in the main flow, because they belong to the run and not to a phase.
+
+**Enhancements that come from the design questions**
+
+| Enhancement | Question | Why it was worth building |
+| --- | --- | --- |
+| The dashboard says when last week's report is missing, and tells it apart from a week without activity | 4. Silence or true absence | It is the failure that Laura can't see: an old report looks like a new one |
+| The dashboard says when orders of the week were not recorded | 6. Growth or loss | A cost that is too low looks like good news |
+| One run at a time, and a dead run doesn't block the next (built in part 2) | 10. Concurrent runs | The schedule and a manual run can meet |
+
+**Tests:** `python -m pytest tests/pipelines/test_pipeline.py`, from the repository root. No database.
+
+**Dashboard:** `/reporting` in the backoffice, from `GET /reporting/weekly-office-program-performance`.

@@ -36,7 +36,7 @@ def pipeline(api, tmp_path, monkeypatch):  # noqa: F811
     db.get_engine.cache_clear()
     with db.get_engine().begin() as connection:
         connection.execute(text("drop schema if exists reporting cascade"))
-    for name in ("open_run", "extract_events", "load_weekly_performance", "check_coverage", "close_run"):
+    for name in ("open_run", "record_phase", "read_telemetry_events", "upsert_weekly_kpis", "compare_events_with_orders", "close_run"):
         monkeypatch.setattr(getattr(pipeline, name), "retry_delay_seconds", 0)
     yield pipeline
     db.get_engine().dispose()
@@ -142,6 +142,29 @@ class TestRuns:
         assert [r["week_start"] for r in table()] == [old]
 
 
+class TestSubflows:
+    def test_each_phase_runs_alone(self, pipeline):
+        window = (last_week(), last_week() + WEEK)
+        save(), save("outbound_order_created")
+        events = pipeline.extract_office_programme_events(window)
+        assert len(events) == 2
+        rows, rejected = pipeline.transform_weekly_kpis(events)
+        assert (len(rows), rejected) == (1, 0)
+        run_id = pipeline.runs.request_run()
+        assert pipeline.load_weekly_office_program_performance(run_id, window, rows) == 1
+        assert pipeline.check_order_coverage(window, events)[0] >= 0
+
+    def test_the_main_flow_calls_the_four_subflows(self, pipeline, monkeypatch):
+        called = []
+        for name in ("extract_office_programme_events", "transform_weekly_kpis",
+                     "load_weekly_office_program_performance", "check_order_coverage"):
+            real = getattr(pipeline, name)
+            monkeypatch.setattr(pipeline, name, lambda *args, _real=real, **kwargs: called.append(_real.name) or _real(*args, **kwargs))
+        run(pipeline)
+        assert called == ["extract-office-programme-events", "transform-weekly-kpis",
+                          "load-weekly-office-program-performance", "check-order-coverage"]
+
+
 class TestFailures:
     def test_a_short_cut_is_survived(self, pipeline, monkeypatch):
         save()
@@ -191,7 +214,7 @@ class TestFailures:
             summary = run(pipeline)
         finally:
             sql("alter table asset_away rename to asset")
-        assert summary["warnings"] == ["Coverage was not checked: the task failed."]
+        assert summary["warnings"] == ["Coverage was not checked: that step failed."]
         assert (log()[0]["status"], len(table())) == ("completed", 1)
 
     def test_only_one_run_at_a_time_and_a_dead_one_does_not_block(self, pipeline):
@@ -209,13 +232,13 @@ class TestFailures:
         pipeline.runs.open_run(slow, "manual", window)
         pipeline.runs.fail_run(slow, "closed")
         with pytest.raises(pipeline.runs.RunLost):
-            pipeline.load_weekly_performance.fn(slow, window, [])
+            pipeline.upsert_weekly_kpis.fn(slow, window, [])
 
 
 class TestCacheAndCoverage:
     def test_the_same_events_are_calculated_once_in_an_hour(self, pipeline, monkeypatch):
-        calls, real = [], pipeline.weekly_performance
-        monkeypatch.setattr(pipeline, "weekly_performance", lambda events: calls.append(1) or real(events))
+        calls, real = [], pipeline.kpis.material_cost
+        monkeypatch.setattr(pipeline.kpis, "material_cost", lambda events: calls.append(1) or real(events))
         save(programme_id=f"p-{uuid.uuid4()}")
         run(pipeline), run(pipeline)
         assert len(calls) == 1
@@ -225,7 +248,7 @@ class TestCacheAndCoverage:
 
     def test_no_user_or_session_leaves_the_extraction(self, pipeline):
         save()
-        events = pipeline.extract_events.fn(pipeline.runs.request_run(), (last_week(), last_week() + WEEK))
+        events = pipeline.read_telemetry_events.fn((last_week(), last_week() + WEEK))
         assert "secret-user" not in events.to_json(default_handler=str)
 
     def test_orders_without_events_are_reported(self, pipeline):

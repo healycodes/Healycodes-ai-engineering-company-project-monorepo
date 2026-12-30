@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/pipeline-build`, on top of `feature/telemetry-report` and `feature/pipeline-design`: the weekly business pipeline runs.
+Branch `feature/pipeline-subflows`, on top of `feature/pipeline-build`: subflows, KPI tests and the weekly dashboard.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/pipeline-build`, on top of `feature/telemetry-report` and `featu
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Pipeline part 3 of 3: four subflows, 35 unit tests of the KPIs, and the Weekly performance dashboard | `data/pipelines/pipeline.py`, `tests/pipelines/test_pipeline.py`, `uis/backoffice/app/(app)/reporting/` |
 | Weekly business performance pipeline (part 2 of 3): Prefect flow with retries, cache and an optional step, idempotent load, execution log, command line and three `/reporting` endpoints | `data/pipelines/pipeline.py`, `data/pipelines/runs.py`, `data/process/weekly_performance.py`, `services/api/reporting/` |
 | Design of the weekly business performance pipeline (part 1 of 3, no code): stages, tables in a new `reporting` schema, idempotency, execution log, Prefect mapping and endpoints | `data/pipelines/PIPELINE_DESIGN.md`, `data/pipelines/nexova-BRIEFING.md` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
@@ -50,7 +51,7 @@ Branch `feature/pipeline-build`, on top of `feature/telemetry-report` and `featu
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
 3. Decide how `uis/backoffice/` relates to `uis/talent-pipeline-tracker/` (fold the tracker into the backoffice, or keep it as a standalone tool). Add authentication to the backoffice before it is deployed.
 4. Build the first AI feature for Talent Selection: CV scoring and ranking with explanations, with an evaluation set in `data/eval/`.
-4. Part 3 of the pipeline: subflows, tests and a dashboard on `/reporting`. Section 11 of `data/pipelines/PIPELINE_DESIGN.md` has open points for Elena, Laura and Sergio.
+4. Section 11 of `data/pipelines/PIPELINE_DESIGN.md` has open points for Elena, Laura and Sergio.
 5. Replace the placeholder testimonials on the website with approved content.
 
 ## Known issues
@@ -75,6 +76,7 @@ Branch `feature/pipeline-build`, on top of `feature/telemetry-report` and `featu
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/pipeline-subflows` | Pipeline split into subflows, `tests/pipelines/`, and the `/reporting` page |
 | 2026-12-30 | `feature/pipeline-build` | Weekly pipeline with Prefect, `reporting` schema and endpoints. Added `prefect`. The API image includes `data/pipelines` and `data/process`. 38 new API tests (417 total) |
 | 2026-12-30 | `feature/telemetry-report` | Technical report (4 metrics, cache, endpoint) and the System health page. Added `pandas`. 26 new API tests (379 total) and 10 new Jest tests (99 total) |
 | 2026-12-30 | `feature/telemetry-storage` | `telemetry_events` table, per-event validation and bulk insert in `POST /telemetry/events`, 54 new tests (353 total) |

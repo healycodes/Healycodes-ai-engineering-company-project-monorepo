@@ -3,6 +3,14 @@
 Reads telemetry_events, calculates the four KPIs of nexova-BRIEFING.md, and writes
 reporting.weekly_office_program_performance.
 
+The main flow only coordinates. Each phase is a subflow that can also run alone:
+
+    weekly_office_program_performance
+    |-- extract_office_programme_events      telemetry_events -> events
+    |-- transform_weekly_kpis                events -> rows, with one task per KPI
+    |-- load_weekly_office_program_performance   rows -> reporting schema
+    `-- check_order_coverage                 optional: did telemetry miss orders?
+
 Run it from the repository root, in the API's environment (services/api, after `uv sync`):
 
     python data/pipelines/pipeline.py                      # the last 4 closed weeks
@@ -39,7 +47,8 @@ from sqlalchemy.exc import InterfaceError, OperationalError  # noqa: E402
 
 from pipelines import runs  # noqa: E402
 from pipelines.db import get_engine  # noqa: E402
-from process.weekly_performance import COLUMNS, EVENT_TYPES, KEY, RULES_VERSION, week_start, weekly_performance  # noqa: E402
+from process import weekly_performance as kpis  # noqa: E402
+from process.weekly_performance import COLUMNS, EVENT_TYPES, KEY, RULES_VERSION, week_start  # noqa: E402
 
 SCHEDULE = "0 6 * * 1"  # Mondays 06:00 UTC: the week closed 6 hours before, and nobody has started work yet
 MIN_COVERAGE = 0.95
@@ -72,9 +81,14 @@ def open_run(run_id: uuid.UUID, trigger: str, window: tuple[date, date], trigger
 
 
 @task(**DATABASE_RETRIES)
-def extract_events(run_id: uuid.UUID, window: tuple[date, date]) -> pd.DataFrame:
+def record_phase(run_id: uuid.UUID, phase: str) -> None:
+    """How far the run got: where to look if it fails."""
+    runs.set_phase(run_id, phase)
+
+
+@task(**DATABASE_RETRIES)
+def read_telemetry_events(window: tuple[date, date]) -> pd.DataFrame:
     """Read only: the four event types of the BRIEFING, in the weeks of this run."""
-    runs.set_phase(run_id, "extracting")
     query = text(
         "select id, event_type, timestamp, tags from telemetry_events"
         " where event_type in :types"
@@ -91,23 +105,50 @@ def extract_events(run_id: uuid.UUID, window: tuple[date, date]) -> pd.DataFrame
 
 
 def events_cache_key(context, parameters: dict[str, Any]) -> str:
-    """Same events and same rules = same rows. A late event changes the key, so it is never ignored."""
+    """Same KPI, same events and same rules = same result. A late event changes the key, so it is never ignored."""
     content = parameters["events"].to_json(orient="records", date_format="iso", default_handler=str)
-    return "weekly-performance-" + hashlib.sha256(f"{RULES_VERSION}|{content}".encode()).hexdigest()
+    return f"{context.task.name}-" + hashlib.sha256(f"{RULES_VERSION}|{content}".encode()).hexdigest()
 
 
-# The result is reused for one hour: a second run soon after (a person who clicks twice, or a run
-# that failed in the load) doesn't calculate the same again. After that it is calculated from scratch.
-# No retries: it uses no external service, so the same input would fail the same way.
-@task(cache_key_fn=events_cache_key, cache_expiration=timedelta(hours=1), persist_result=True)
-def transform_weekly_performance(events: pd.DataFrame) -> tuple[list[dict[str, Any]], int]:
-    return weekly_performance(events)
+# The result of each KPI is reused for one hour: a second run soon after (a person who clicks twice, or
+# a run that failed in the load) doesn't calculate it again. After that it is calculated from scratch.
+# No retries: they use no external service, so the same input would fail the same way.
+KPI_CACHE: dict[str, Any] = {"cache_key_fn": events_cache_key, "cache_expiration": timedelta(hours=1), "persist_result": True}
+
+
+@task
+def set_aside_invalid_events(events: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    return kpis.valid_events(events)
+
+
+@task(**KPI_CACHE)
+def material_cost_per_office_programme(events: pd.DataFrame) -> pd.DataFrame:
+    return kpis.material_cost(events)
+
+
+@task(**KPI_CACHE)
+def kits_delivered(events: pd.DataFrame) -> pd.DataFrame:
+    return kpis.kits_delivered(events)
+
+
+@task(**KPI_CACHE)
+def shortage_frequency(events: pd.DataFrame) -> pd.DataFrame:
+    return kpis.shortage_frequency(events)
+
+
+@task(**KPI_CACHE)
+def cost_variance_frequency(events: pd.DataFrame) -> pd.DataFrame:
+    return kpis.cost_variance_frequency(events)
+
+
+@task
+def weekly_kpi_rows(cost: pd.DataFrame, kits: pd.DataFrame, shortages: pd.DataFrame, variances: pd.DataFrame) -> list[dict[str, Any]]:
+    return kpis.weekly_rows(cost, kits, shortages, variances)
 
 
 @task(**DATABASE_RETRIES)  # safe to repeat: the load is idempotent
-def load_weekly_performance(run_id: uuid.UUID, window: tuple[date, date], rows: list[dict[str, Any]]) -> int:
+def upsert_weekly_kpis(run_id: uuid.UUID, window: tuple[date, date], rows: list[dict[str, Any]]) -> int:
     """Replace the weeks of this run, in one transaction: either all of it is there or nothing changes."""
-    runs.set_phase(run_id, "loading")
     weeks = {"start": window[0], "end": window[1]}
     with get_engine().begin() as connection:
         alive = connection.execute(text(
@@ -152,7 +193,7 @@ def _rows_by_key(rows) -> dict[tuple, dict[str, Any]]:
 
 # Optional, so only one more try: the report doesn't wait for it.
 @task(retries=1, retry_delay_seconds=5)
-def check_coverage(window: tuple[date, date], events: pd.DataFrame) -> tuple[int, list[str]]:
+def compare_events_with_orders(window: tuple[date, date], events: pd.DataFrame) -> tuple[int, list[str]]:
     """Did telemetry miss orders? Compares the order events with the orders in the inventory."""
     query = text(
         "select lower(o.office) as office, cast(date_trunc('week', o.created_at at time zone 'UTC') as date) as week, count(*) as orders"
@@ -179,7 +220,41 @@ def close_run(run_id: uuid.UUID, events_read: int, events_rejected: int, orders_
                    orders_expected=orders_expected, warnings=warnings)
 
 
-# ------------------------------------------------------------------ flow
+# ------------------------------------------------------------------ subflows
+# Everything they need comes in as a parameter, and everything they make goes out as a result.
+
+@flow(name="extract-office-programme-events", validate_parameters=False)
+def extract_office_programme_events(window: tuple[date, date]) -> pd.DataFrame:
+    """Phase 1. The four event types of the BRIEFING, in the weeks of the run."""
+    return read_telemetry_events(window)
+
+
+@flow(name="transform-weekly-kpis", validate_parameters=False)
+def transform_weekly_kpis(events: pd.DataFrame) -> tuple[list[dict[str, Any]], int]:
+    """Phase 2. The four KPIs by office, programme and week, and the number of events set aside."""
+    valid, rejected = set_aside_invalid_events(events)
+    rows = weekly_kpi_rows(
+        cost=material_cost_per_office_programme(valid),
+        kits=kits_delivered(valid),
+        shortages=shortage_frequency(valid),
+        variances=cost_variance_frequency(valid),
+    )
+    return rows, rejected
+
+
+@flow(name="load-weekly-office-program-performance", validate_parameters=False)
+def load_weekly_office_program_performance(run_id: uuid.UUID, window: tuple[date, date], rows: list[dict[str, Any]]) -> int:
+    """Phase 3. Replaces the weeks of the run. Returns how many rows changed."""
+    return upsert_weekly_kpis(run_id, window, rows)
+
+
+@flow(name="check-order-coverage", validate_parameters=False)
+def check_order_coverage(window: tuple[date, date], events: pd.DataFrame) -> tuple[int, list[str]]:
+    """Optional. Orders in the inventory for these weeks, and a warning where telemetry has too few."""
+    return compare_events_with_orders(window, events)
+
+
+# ------------------------------------------------------------------ main flow
 
 _opened: dict[str, uuid.UUID] = {}  # Prefect's flow run -> our run, for the hook below
 
@@ -224,18 +299,20 @@ def weekly_office_program_performance(
     logger.info("Run %s: weeks from %s until %s", run_id, *window)
 
     # Critical: if one of these fails, the flow stops.
-    events = extract_events(run_id, window)
-    runs.set_phase(run_id, "transforming")
-    rows, rejected = transform_weekly_performance(events)
-    written = load_weekly_performance(run_id, window, rows)
+    record_phase(run_id, "extracting")
+    events = extract_office_programme_events(window)
+    record_phase(run_id, "transforming")
+    rows, rejected = transform_weekly_kpis(events)
+    record_phase(run_id, "loading")
+    written = load_weekly_office_program_performance(run_id, window, rows)
 
     # Optional: return_state=True gives back the state instead of raising, so a failure here
     # only becomes a warning. The report is already published.
-    coverage = check_coverage(window, events, return_state=True)
+    coverage = check_order_coverage(window, events, return_state=True)
     if coverage.is_completed():
         orders, warnings = coverage.result()
     else:
-        orders, warnings = None, ["Coverage was not checked: the task failed."]
+        orders, warnings = None, ["Coverage was not checked: that step failed."]
     if rejected:
         warnings = [*warnings, f"{rejected} event(s) set aside: no valid office, programme, currency or cost."]
     for warning in warnings:
