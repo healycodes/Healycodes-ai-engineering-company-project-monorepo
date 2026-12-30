@@ -121,6 +121,9 @@ def create_tables() -> None:
     import models  # noqa: F401  (registers the tables)
 
     SQLModel.metadata.create_all(get_engine())
+    from inventory.upgrade import add_missing_columns
+
+    add_missing_columns(get_engine())
 
 
 def get_db() -> Iterator[Session]:

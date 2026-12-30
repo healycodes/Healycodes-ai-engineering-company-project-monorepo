@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 import type { ApiError } from "@/lib/auth";
 import {
   EXIT_TYPES,
@@ -49,6 +50,7 @@ export function ExitForm({ initialAssetId = "" }: { initialAssetId?: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const telemetry = useFormTelemetry("outbound_order");
 
   const asset = assets?.find((item) => String(item.id) === form.asset_id);
   // Starts on the asset's own office. The user can still choose the other one.
@@ -58,6 +60,7 @@ export function ExitForm({ initialAssetId = "" }: { initialAssetId?: string }) {
 
   function set(change: Partial<ExitFields>) {
     setForm((current) => ({ ...current, ...change }));
+    telemetry.changed(Object.values({ ...values, ...change }).filter(Boolean).length);
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in change))));
   }
 
@@ -69,7 +72,8 @@ export function ExitForm({ initialAssetId = "" }: { initialAssetId?: string }) {
     const found = checkExit(values);
     setErrors(found);
     const first = Object.keys(found)[0];
-    if (first) {
+    if (first || !asset) {
+      telemetry.failed(Object.keys(found), "browser", asset?.id);
       document.getElementById(first)?.focus();
       return;
     }
@@ -82,8 +86,9 @@ export function ExitForm({ initialAssetId = "" }: { initialAssetId?: string }) {
         exit_type: values.exit_type as ExitType,
         assigned_to: values.exit_type === "allocation" ? values.assigned_to.trim() : null,
         office: values.office as Office,
-      });
-      setSaved(`Exit registered: ${quantity} × ${asset?.name} (${asset?.sku}).`);
+      }, asset, Boolean(warning));
+      telemetry.saved();
+      setSaved(`Exit registered: ${quantity} × ${asset.name} (${asset.sku}).`);
       setForm(EMPTY);
       refresh();
     } catch (err) {
@@ -93,6 +98,7 @@ export function ExitForm({ initialAssetId = "" }: { initialAssetId?: string }) {
         setErrors({ quantity: apiError.message });
         refresh();
       } else {
+        telemetry.failed(Object.keys(apiError.fields ?? {}), "api", asset.id);
         setErrors(apiError.fields ?? {});
         setFormError(apiError.message);
       }

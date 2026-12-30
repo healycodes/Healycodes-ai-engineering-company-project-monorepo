@@ -16,6 +16,8 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
+from telemetry import events
+
 log = logging.getLogger("nexova.api")
 
 FIELD_NAMES = {
@@ -58,6 +60,8 @@ def _is_incident_manager(path: str) -> bool:
 def install(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, exc: RequestValidationError):
+        if request.url.path == "/inventory/products" and any(e["loc"][-1] == "current_stock" for e in exc.errors()):
+            events.stock_sent_with_new_asset(request, exc.body)
         if not _is_incident_manager(request.url.path):
             return await request_validation_exception_handler(request, exc)
         errors = []

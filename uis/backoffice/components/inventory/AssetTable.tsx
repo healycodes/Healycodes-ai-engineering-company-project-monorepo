@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { CATEGORY_LABELS, LOW_STOCK, OFFICES, stockLevel, type Office, type StockLevel } from "@/lib/inventory";
+import { CATEGORY_LABELS, OFFICES, stockLevel, type Office, type StockLevel } from "@/lib/inventory";
 import { ErrorBox, LoadingRows, useAssets } from "./shared";
 
 const LEVELS: Record<StockLevel, { label: string; tone: "green" | "amber" | "red"; number: string }> = {
@@ -38,8 +38,7 @@ export function AssetTable() {
           </select>
         </label>
         <p className="text-xs text-slate-500">
-          Low means {LOW_STOCK.hardware} or fewer for hardware and peripherals, {LOW_STOCK.training_materials} for training
-          materials, {LOW_STOCK.office_supplies} for office supplies.
+          Low means below the minimum stock of that asset.
         </p>
       </div>
 
@@ -56,6 +55,7 @@ export function AssetTable() {
                   <th key={title} scope="col" className="px-4 py-3 font-medium">{title}</th>
                 ))}
                 <th scope="col" className="px-4 py-3 text-right font-medium">Current stock</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">Minimum</th>
                 <th scope="col" className="px-4 py-3 font-medium">Level</th>
                 <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
@@ -70,6 +70,7 @@ export function AssetTable() {
                     <td className="px-4 py-3 text-slate-600">{CATEGORY_LABELS[asset.category]}</td>
                     <td className="px-4 py-3 text-slate-600">{asset.office}</td>
                     <td className={`px-4 py-3 text-right text-base font-semibold tabular-nums ${level.number}`}>{asset.current_stock}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-500">{asset.minimum_stock}</td>
                     <td className="px-4 py-3 whitespace-nowrap"><Badge tone={level.tone}>{level.label}</Badge></td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">

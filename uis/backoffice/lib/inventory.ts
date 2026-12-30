@@ -5,7 +5,8 @@
  * Names follow services/api/inventory/nexova-BRIEFING.md: an Asset, an AssetEntry
  * (a delivery received) and an AssetExit (an allocation or a consumption).
  */
-import { API_URL, authJson } from "./auth";
+import { API_URL, ApiError, authJson } from "./auth";
+import { percentChange, track } from "./telemetry";
 
 /** Same API as the rest of the backoffice, unless this variable points somewhere else. */
 const INVENTORY_API_URL = (process.env.NEXT_PUBLIC_INVENTORY_API_URL || API_URL).replace(/\/$/, "");
@@ -35,6 +36,10 @@ export interface AssetSummary {
   sku: string;
   category: Category;
   office: Office;
+  /** Empty for assets that are not training or onboarding material, such as paper. */
+  product_category: string | null;
+  programme_id: string | null;
+  minimum_stock: number;
 }
 
 export interface Asset extends AssetSummary {
@@ -45,6 +50,7 @@ export interface NewAssetEntry {
   asset_id: number;
   quantity: number;
   supplier: string;
+  unit_cost: number;
   office: Office;
 }
 
@@ -78,9 +84,50 @@ export const listAssets = () => authJson<Asset[]>("/inventory/products", {}, INV
 
 export const getAsset = (id: number) => authJson<Asset>(`/inventory/products/${id}`, {}, INVENTORY_API_URL);
 
-export const createEntry = (body: NewAssetEntry) => post<{ id: number }>("/inventory/orders/inbound", body);
+/** Registers an entry, and records it (and an unusual cost) in telemetry. */
+export async function createEntry(body: NewAssetEntry, asset: AssetSummary): Promise<{ id: number }> {
+  const entry = await post<{ id: number; previous_unit_cost: number | null }>("/inventory/orders/inbound", body);
+  const material = materialProperties(asset, body.quantity);
+  if (material) {
+    const cost = { ...material, order_id: entry.id, unit_cost: body.unit_cost };
+    track("inbound_order_created", cost);
+    if (entry.previous_unit_cost) {
+      const variance_pct = percentChange(entry.previous_unit_cost, body.unit_cost);
+      if (Math.abs(variance_pct) > COST_VARIANCE_LIMIT) {
+        track("kit_cost_variance_detected", { ...cost, previous_unit_cost: entry.previous_unit_cost, variance_pct });
+      }
+    }
+  }
+  return entry;
+}
 
-export const createExit = (body: NewAssetExit) => post<{ id: number }>("/inventory/orders/outbound", body);
+/** Registers an exit. Records it, a refusal for lack of stock, and the stock falling below its minimum. */
+export async function createExit(body: NewAssetExit, asset: AssetSummary, warningShown = false): Promise<{ id: number }> {
+  const material = materialProperties(asset, body.quantity);
+  let exit: { id: number };
+  try {
+    exit = await post<{ id: number }>("/inventory/orders/outbound", body);
+  } catch (error) {
+    if (material && error instanceof ApiError && error.status === 400) {
+      void withFreshStock(asset, (fresh) =>
+        track("outbound_order_rejected", { ...material, available: fresh.current_stock, warning_shown: warningShown }));
+    }
+    throw error;
+  }
+  if (material) {
+    track("outbound_order_created", { ...material, order_id: exit.id, exit_type: body.exit_type });
+    void withFreshStock(asset, (fresh) => {
+      const before = fresh.current_stock + body.quantity;
+      // Only when this order crossed the line, not on every order of an asset that is already low.
+      if (before >= fresh.minimum_stock && fresh.current_stock < fresh.minimum_stock) {
+        track("stock_threshold_triggered", {
+          ...material, quantity: fresh.current_stock, minimum_stock: fresh.minimum_stock,
+        });
+      }
+    });
+  }
+  return exit;
+}
 
 export const listOrders = () => authJson<Order[]>("/inventory/orders", {}, INVENTORY_API_URL);
 
@@ -90,30 +137,53 @@ export async function listCreators(): Promise<Record<string, string>> {
   return Object.fromEntries(users.map((user) => [user.uuid, user.email]));
 }
 
+/* ------------------------------------------------------------------ telemetry */
+
+/** A unit cost that changes more than this, in %, is unusual (telemetry BRIEFING). */
+export const COST_VARIANCE_LIMIT = 10;
+
+export const CURRENCY: Record<Office, "EUR" | "USD"> = { Valencia: "EUR", Miami: "USD" };
+
+/** The fields that every inventory event needs, or null if the asset is not training or onboarding material. */
+function materialProperties(asset: AssetSummary, quantity: number): Record<string, unknown> | null {
+  if (!asset.product_category || !asset.programme_id) return null;
+  return {
+    office: asset.office.toLowerCase(),
+    product_id: asset.id,
+    product_category: asset.product_category,
+    programme_id: asset.programme_id,
+    quantity,
+    currency: CURRENCY[asset.office],
+  };
+}
+
+/** Runs after the order is finished, so a failure here changes nothing on the screen. */
+async function withFreshStock(asset: AssetSummary, record: (fresh: Asset) => void): Promise<void> {
+  try {
+    record(await getAsset(asset.id));
+  } catch {
+    /* the event is lost, the order is not */
+  }
+}
+
 /* ------------------------------------------------------------------ rules */
 
 /**
- * Stock levels. At or below the number, an asset counts as "low":
+ * Stock levels. Each asset has its own `minimum_stock` in the database, so the limits can
+ * change without a new release:
  *
- * - Hardware and peripherals: 5. They are handed out one by one, and 5 covers a
- *   small group of new employees while a new order arrives.
- * - Office supplies: 20. They are used every day, several at a time.
- * - Training materials: 10. One workshop needs about that many.
+ * - out: nothing left
+ * - low: below the minimum. The same rule fires the stock_threshold_triggered event
+ * - healthy: at the minimum or above
  *
- * Zero is always "out". These are starting values: change them here.
+ * The first values are 5 for equipment (handed out one by one), 10 for training material
+ * (about one workshop) and 20 for office supplies (used every day).
  */
-export const LOW_STOCK: Record<Category, number> = {
-  hardware: 5,
-  peripherals: 5,
-  office_supplies: 20,
-  training_materials: 10,
-};
-
 export type StockLevel = "healthy" | "low" | "out";
 
-export function stockLevel(asset: Pick<Asset, "category" | "current_stock">): StockLevel {
+export function stockLevel(asset: Pick<Asset, "current_stock" | "minimum_stock">): StockLevel {
   if (asset.current_stock <= 0) return "out";
-  return asset.current_stock <= LOW_STOCK[asset.category] ? "low" : "healthy";
+  return asset.current_stock < asset.minimum_stock ? "low" : "healthy";
 }
 
 /** Two assets can share a name (one per office), so the SKU and office tell them apart. */
@@ -137,6 +207,7 @@ export interface EntryFields {
   asset_id: string;
   quantity: string;
   supplier: string;
+  unit_cost: string;
   office: Office | "";
 }
 
@@ -161,6 +232,7 @@ function checkCommon(form: { asset_id: string; quantity: string; office: string 
 export function checkEntry(form: EntryFields): FieldErrors {
   const errors = checkCommon(form);
   if (!form.supplier.trim()) errors.supplier = "Enter the supplier.";
+  if (!/^\d+([.,]\d+)?$/.test(form.unit_cost.trim())) errors.unit_cost = "Enter the cost of one unit, 0 or more.";
   return errors;
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 import type { ApiError } from "@/lib/auth";
-import { OFFICES, checkEntry, createEntry, type EntryFields, type FieldErrors, type Office } from "@/lib/inventory";
+import { CURRENCY, OFFICES, checkEntry, createEntry, type EntryFields, type FieldErrors, type Office } from "@/lib/inventory";
 import { AssetSelect, ErrorBox, Field, SubmitButton, SuccessBox, inputClass, useAssets } from "./shared";
 
-const EMPTY: EntryFields = { asset_id: "", quantity: "", supplier: "", office: "" };
+const EMPTY: EntryFields = { asset_id: "", quantity: "", supplier: "", unit_cost: "", office: "" };
 
 export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) {
   const { data: assets, error: loadError, reload } = useAssets();
@@ -14,6 +15,7 @@ export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) 
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const telemetry = useFormTelemetry("inbound_order");
 
   const asset = assets?.find((item) => String(item.id) === form.asset_id);
   // Starts on the asset's own office. The user can still choose the other one.
@@ -21,6 +23,7 @@ export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) 
 
   function set(change: Partial<EntryFields>) {
     setForm((current) => ({ ...current, ...change }));
+    telemetry.changed(Object.values({ ...values, ...change }).filter(Boolean).length);
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in change))));
   }
 
@@ -32,7 +35,8 @@ export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) 
     const found = checkEntry(values);
     setErrors(found);
     const first = Object.keys(found)[0];
-    if (first) {
+    if (first || !asset) {
+      telemetry.failed(Object.keys(found), "browser", asset?.id);
       document.getElementById(first)?.focus();
       return;
     }
@@ -43,13 +47,16 @@ export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) 
         asset_id: Number(values.asset_id),
         quantity,
         supplier: values.supplier.trim(),
+        unit_cost: Number(values.unit_cost.replace(",", ".")),
         office: values.office as Office,
-      });
-      setSaved(`Entry registered: ${quantity} × ${asset?.name} (${asset?.sku}).`);
+      }, asset);
+      telemetry.saved();
+      setSaved(`Entry registered: ${quantity} × ${asset.name} (${asset.sku}).`);
       setForm(EMPTY);
       void reload();
     } catch (err) {
       const apiError = err as ApiError;
+      telemetry.failed(Object.keys(apiError.fields ?? {}), "api", asset.id);
       setErrors(apiError.fields ?? {});
       setFormError(apiError.message);
     } finally {
@@ -87,11 +94,18 @@ export function EntryForm({ initialAssetId = "" }: { initialAssetId?: string }) 
         </Field>
       </div>
 
-      <Field id="supplier" label="Supplier" error={errors.supplier}>
-        <input id="supplier" value={values.supplier} maxLength={120} placeholder="e.g. TechDistrib Valencia S.L."
-          onChange={(e) => set({ supplier: e.target.value })} aria-invalid={!!errors.supplier}
-          aria-describedby={errors.supplier ? "supplier-error" : undefined} className={inputClass(errors.supplier)} />
-      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="supplier" label="Supplier" error={errors.supplier}>
+          <input id="supplier" value={values.supplier} maxLength={120} placeholder="e.g. TechDistrib Valencia S.L."
+            onChange={(e) => set({ supplier: e.target.value })} aria-invalid={!!errors.supplier}
+            aria-describedby={errors.supplier ? "supplier-error" : undefined} className={inputClass(errors.supplier)} />
+        </Field>
+        <Field id="unit_cost" label={`Unit cost${values.office ? ` (${CURRENCY[values.office]})` : ""}`} error={errors.unit_cost}>
+          <input id="unit_cost" inputMode="decimal" value={values.unit_cost} placeholder="e.g. 12.50"
+            onChange={(e) => set({ unit_cost: e.target.value })} aria-invalid={!!errors.unit_cost}
+            aria-describedby={errors.unit_cost ? "unit_cost-error" : undefined} className={inputClass(errors.unit_cost)} />
+        </Field>
+      </div>
 
       <SubmitButton busy={busy}>Register entry</SubmitButton>
     </form>

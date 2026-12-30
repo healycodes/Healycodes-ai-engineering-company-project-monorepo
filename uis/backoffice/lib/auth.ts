@@ -4,7 +4,11 @@
  * - The token lives in localStorage under TOKEN_KEY.
  * - authFetch() adds `Authorization: Bearer <token>` to every protected call.
  * - Any 401 from the API clears the token and sends the user to /login.
+ * - Login, session and password events are recorded here, not in each page.
  */
+import {
+  hasUnsavedForm, measuredFetch, newSession, pathPattern, requestId, sessionId, setTelemetryUser, track,
+} from "./telemetry";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 export const TOKEN_KEY = "nexova.backoffice.token";
@@ -22,6 +26,7 @@ export interface Profile {
 
 export interface Me {
   id: number;
+  uuid: string;
   email: string;
   role: Role;
   is_active: boolean;
@@ -73,6 +78,7 @@ export function clearToken(): void {
   } catch {
     /* storage blocked: nothing to clear */
   }
+  setTelemetryUser(null);
   window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
@@ -113,6 +119,9 @@ let leaving = false;
 export function sendToLogin(reason?: "expired"): void {
   if (leaving) return;
   leaving = true;
+  if (reason === "expired") {
+    track("session_expired", { route: pathPattern(window.location.pathname), had_unsaved_form: hasUnsavedForm() });
+  }
   const target = loginUrl(reason);
   clearToken();
   if (!window.location.pathname.startsWith("/login")) window.location.replace(target); // replace: Back must not reopen the protected page
@@ -160,9 +169,12 @@ export async function authFetch(path: string, init: RequestInit = {}, baseUrl = 
   }
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
+  // The API uses these to join its own events and logs with the ones recorded here.
+  headers.set("X-Session-ID", sessionId());
+  headers.set("X-Request-ID", requestId());
   let res: Response;
   try {
-    res = await fetch(`${baseUrl}${path}`, { ...init, headers });
+    res = await measuredFetch(`${baseUrl}${path}`, path, { ...init, headers });
   } catch {
     throw new ApiError(`Could not reach the API at ${baseUrl}. Is services/api running?`, 0);
   }
@@ -185,7 +197,7 @@ export async function authJson<T>(path: string, init: RequestInit = {}, baseUrl 
 async function publicJson<T>(path: string, body: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await measuredFetch(`${API_URL}${path}`, path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -200,8 +212,34 @@ async function publicJson<T>(path: string, body: unknown): Promise<T> {
 /* ------------------------------------------------------------------ auth actions */
 
 export async function login(email: string, password: string): Promise<void> {
-  const { access_token } = await publicJson<{ access_token: string }>("/auth/login", { email, password });
+  let access_token: string;
+  try {
+    ({ access_token } = await publicJson<{ access_token: string }>("/auth/login", { email, password }));
+  } catch (error) {
+    failedLogins += 1;
+    track("user_login_failed", { reason: loginFailure(error), attempt: failedLogins });
+    throw error;
+  }
+  failedLogins = 0;
   setToken(access_token);
+  newSession();
+  try {
+    setTelemetryUser((await getMe()).uuid);
+  } catch {
+    /* the login worked, so telemetry must not stop it */
+  }
+  track("user_login_succeeded", {
+    after_expiry: new URLSearchParams(window.location.search).get("reason") === "expired",
+  });
+}
+
+let failedLogins = 0;
+
+/** Only the reason. The email and the password are never part of an event. */
+function loginFailure(error: unknown): string {
+  const status = error instanceof ApiError ? error.status : 500;
+  if (status === 0) return "network_error";
+  return { 401: "invalid_credentials", 403: "account_disabled", 422: "invalid_format" }[status] ?? "server_error";
 }
 
 /** POST /users (with optional profile fields), then log in with the same credentials. */
@@ -221,6 +259,7 @@ export async function register(input: RegisterInput): Promise<void> {
     }
     throw error;
   }
+  track("user_registered", { profile_completed: Boolean(input.name.trim() && input.phone.trim() && input.address.trim()) });
   await login(input.email.trim(), input.password);
 }
 
@@ -248,12 +287,21 @@ export const updateMyProfile = (input: ProfileInput) =>
 /** Always resolves with the same message for any well-formed email (no account enumeration). */
 export async function forgotPassword(email: string): Promise<string> {
   const { message } = await publicJson<{ message: string }>("/auth/forgot-password", { email: email.trim() });
+  track("password_reset_requested", {}); // the same whether or not the address is registered
   return message;
 }
 
 /** Uses the one-time token from the emailed link. 400 = invalid, expired or already used. */
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
-  await publicJson("/auth/reset-password", { token, new_password: newPassword });
+  try {
+    await publicJson("/auth/reset-password", { token, new_password: newPassword });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) {
+      const reason = /expired/.test(error.message) ? "expired" : /already/.test(error.message) ? "already_used" : "invalid";
+      track("password_reset_failed", { reason });
+    }
+    throw error;
+  }
 }
 
 /** Changing the password ends older sessions; the API returns a fresh token for this one. */

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 import { ApiError } from "@/lib/auth";
 import {
   BRANCHES,
@@ -51,9 +52,12 @@ export function IncidentForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Incident | null>(null);
+  const telemetry = useFormTelemetry("incident");
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setForm((f) => ({ ...f, [key]: value }));
+    const next = { ...form, [key]: value };
+    setForm(next);
+    telemetry.changed(Object.values(next).filter(Boolean).length);
     setErrors((e) => {
       const rest = { ...e };
       delete rest[key];
@@ -69,6 +73,7 @@ export function IncidentForm() {
     const found = check(form);
     setErrors(found);
     if (Object.keys(found).length) {
+      telemetry.failed(Object.keys(found), "browser");
       document.getElementById(`incident-${Object.keys(found)[0]}`)?.focus();
       return;
     }
@@ -81,11 +86,15 @@ export function IncidentForm() {
         origin: form.origin as Origin,
         branch: form.branch as Branch,
       });
+      telemetry.saved();
       setCreated(incident);
       setForm(EMPTY);
     } catch (err) {
       const apiErr = err as ApiError;
-      if (apiErr.fields && Object.keys(apiErr.fields).length) setErrors(apiErr.fields);
+      if (apiErr.fields && Object.keys(apiErr.fields).length) {
+        telemetry.failed(Object.keys(apiErr.fields), "api");
+        setErrors(apiErr.fields);
+      }
       setFormError(
         apiErr.status === 0 || apiErr.status >= 500
           ? "We couldn't save the incident. Check your connection and try again — nothing was lost."

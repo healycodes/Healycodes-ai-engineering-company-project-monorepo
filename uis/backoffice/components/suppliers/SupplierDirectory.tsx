@@ -16,6 +16,8 @@ import {
   type Country,
   type Supplier,
 } from "@/lib/suppliers";
+import { percentChange, track } from "@/lib/telemetry";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 
 const RENEWAL_WINDOW_DAYS = 60;
 
@@ -209,6 +211,7 @@ function SupplierRow({
     setBusy(true);
     try {
       const updated = await updateRate(s.id, value);
+      track("supplier_rate_changed", { supplier_id: s.id, change_pct: percentChange(s.monthly_rate, value) });
       setEditing(false);
       onUpdated(updated, `${s.name}: rate updated to ${money(updated.monthly_rate, updated.currency)}.`);
     } catch (e) {
@@ -222,6 +225,7 @@ function SupplierRow({
     setBusy(true);
     try {
       const updated = await updateStatus(s.id, suspended ? "active" : "suspended");
+      track("supplier_status_changed", { supplier_id: s.id, new_status: updated.status });
       onUpdated(updated, `${s.name} is now ${updated.status}.`);
     } catch (e) {
       onError((e as Error).message);
@@ -341,15 +345,23 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const currency = CURRENCY_BY_COUNTRY[form.country];
+  const telemetry = useFormTelemetry("supplier");
 
-  function validate(): string[] {
-    const problems: string[] = [];
-    if (!form.name.trim()) problems.push("Name is required.");
-    if (form.categories.length === 0) problems.push("Pick at least one category.");
+  function change(part: Partial<typeof EMPTY>) {
+    const next = { ...form, ...part };
+    setForm(next);
+    telemetry.changed([next.name, next.categories.length, next.monthly_rate, next.contract_renewal_date, next.contact_email, next.notes].filter(Boolean).length);
+  }
+
+  /** Field → message. */
+  function validate(): Record<string, string> {
+    const problems: Record<string, string> = {};
+    if (!form.name.trim()) problems.name = "Name is required.";
+    if (form.categories.length === 0) problems.categories = "Pick at least one category.";
     const rate = Number(form.monthly_rate);
-    if (!form.monthly_rate || !Number.isFinite(rate) || rate <= 0) problems.push("Monthly rate must be greater than 0.");
+    if (!form.monthly_rate || !Number.isFinite(rate) || rate <= 0) problems.monthly_rate = "Monthly rate must be greater than 0.";
     if (form.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.contact_email))
-      problems.push("Contact email is not valid.");
+      problems.contact_email = "Contact email is not valid.";
     return problems;
   }
 
@@ -357,8 +369,11 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
     event.preventDefault();
     setApiError(null);
     const problems = validate();
-    setErrors(problems);
-    if (problems.length) return;
+    setErrors(Object.values(problems));
+    if (Object.keys(problems).length) {
+      telemetry.failed(Object.keys(problems), "browser");
+      return;
+    }
     setSaving(true);
     try {
       const created = await createSupplier({
@@ -372,6 +387,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
         ...(form.contact_email && { contact_email: form.contact_email.trim() }),
         ...(form.notes.trim() && { notes: form.notes.trim() }),
       });
+      telemetry.saved();
       setForm(EMPTY);
       onCreated(created);
     } catch (e) {
@@ -382,10 +398,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
   }
 
   const toggleCategory = (c: Category) =>
-    setForm((f) => ({
-      ...f,
-      categories: f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c],
-    }));
+    change({ categories: form.categories.includes(c) ? form.categories.filter((x) => x !== c) : [...form.categories, c] });
 
   const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
 
@@ -394,7 +407,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
       <form onSubmit={submit} noValidate className="space-y-3 text-sm">
         <label className="block">
           <span className="text-xs font-medium text-slate-600">Name *</span>
-          <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className={input} value={form.name} onChange={(e) => change({ name: e.target.value })} />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
@@ -402,7 +415,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
             <select
               className={input}
               value={form.country}
-              onChange={(e) => setForm({ ...form, country: e.target.value as Country })}
+              onChange={(e) => change({ country: e.target.value as Country })}
             >
               {COUNTRIES.map((c) => (
                 <option key={c}>{c}</option>
@@ -417,7 +430,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
               min="0.01"
               step="0.01"
               value={form.monthly_rate}
-              onChange={(e) => setForm({ ...form, monthly_rate: e.target.value })}
+              onChange={(e) => change({ monthly_rate: e.target.value })}
             />
           </label>
         </div>
@@ -448,7 +461,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
             <select
               className={input}
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as "active" | "suspended" })}
+              onChange={(e) => change({ status: e.target.value as "active" | "suspended" })}
             >
               <option value="active">active</option>
               <option value="suspended">suspended</option>
@@ -460,7 +473,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
               className={input}
               type="date"
               value={form.contract_renewal_date}
-              onChange={(e) => setForm({ ...form, contract_renewal_date: e.target.value })}
+              onChange={(e) => change({ contract_renewal_date: e.target.value })}
             />
           </label>
         </div>
@@ -470,7 +483,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
             className={input}
             type="email"
             value={form.contact_email}
-            onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
+            onChange={(e) => change({ contact_email: e.target.value })}
           />
         </label>
         <label className="block">
@@ -479,7 +492,7 @@ function NewSupplierForm({ onCreated }: { onCreated: (s: Supplier) => void }) {
             className={input}
             rows={2}
             value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            onChange={(e) => change({ notes: e.target.value })}
           />
         </label>
 
