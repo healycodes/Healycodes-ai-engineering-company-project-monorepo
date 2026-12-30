@@ -1,7 +1,8 @@
 """User (credentials only) and Profile (name and contact data) models.
 
 User and Profile are stored in TinyDB only. Other modules refer to a user by
-its TinyDB id (as `user_uuid` in relational tables).
+`uuid` (stored as `user_uuid` in relational tables). The TinyDB id is not used
+there because TinyDB can give a deleted user's id to someone new.
 """
 
 from __future__ import annotations
@@ -80,6 +81,7 @@ class User(BaseModel):
     """Public view of a user. The password hash is never returned."""
 
     id: int
+    uuid: str
     email: EmailStr
     role: Role
     is_active: bool

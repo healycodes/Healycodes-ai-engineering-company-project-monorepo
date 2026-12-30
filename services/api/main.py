@@ -6,26 +6,49 @@ Run locally:
 
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import OperationalError
 
 from config import get_settings
-from database import suppliers_table
+from database import create_tables, inventory_configured, suppliers_table
 import errors
+from routers import inventory
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
+
+log = logging.getLogger("nexova.api")
+
+
+def start_inventory(with_seed: bool) -> None:
+    """Prepare the Supabase tables. The rest of the API still works if Supabase is down."""
+    if not inventory_configured():
+        log.warning("DATABASE_URL is not set: /inventory answers 503.")
+        return
+    try:
+        create_tables()
+        if with_seed:
+            from inventory.seed import seed_if_empty
+
+            seed_if_empty()
+    except OperationalError:
+        # The error text can include the database address, so it is not logged.
+        log.error("Could not connect to the inventory database. Check DATABASE_URL.")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     get_settings()  # fail fast with a clear message if JWT_SECRET_KEY is missing
     # The directory must never start empty in a demo: seed on first start.
-    if os.getenv("SEED_ON_STARTUP", "true").lower() == "true" and len(suppliers_table()) == 0:
+    with_seed = os.getenv("SEED_ON_STARTUP", "true").lower() == "true"
+    if with_seed and len(suppliers_table()) == 0:
         from seed import seed
 
         seed()
+    start_inventory(with_seed)
     yield
 
 
@@ -52,6 +75,7 @@ app.include_router(incidents.router)
 app.include_router(incident_manager.router)
 errors.install(app)
 app.include_router(suppliers.router)
+app.include_router(inventory.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])

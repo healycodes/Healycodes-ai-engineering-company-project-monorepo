@@ -4,7 +4,7 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
-| API (pytest) | `services/api/tests/` | 235 | 99% on the authentication module, 98% on the whole API |
+| API (pytest) | `services/api/tests/` | 266 | 99% on the authentication module, 98% on the whole API |
 | Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 37 | 90% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts` |
 
 Results from 2026-12-29.
@@ -75,7 +75,8 @@ Two non-authentication endpoint groups have their own suites, covering valid use
 
 | Group | Module | Coverage |
 | --- | --- | --- |
-| Supplier directory (`/suppliers`) | `test_suppliers.py` | 99% of `routes/suppliers.py`, 100% of `models.py` |
+| Supplier directory (`/suppliers`) | `test_suppliers.py` | 99% of `routes/suppliers.py` |
+| Inventory (`/inventory`) | `test_inventory.py` | 100% of `routers/inventory.py` and `inventory/service.py`. Two of its tests need PostgreSQL and are skipped without `TEST_DATABASE_URL` (see the top of the file) |
 | Incident manager (`/api/incidents`) | `test_incident_manager.py` | 100% of `routes/incident_manager.py`, `incidents/service.py`, `incidents/models.py` and `incidents/seed.py` |
 | Incident file analyzer (`/api/incidents/analyze`) | `test_incidents.py` | 95% of `routes/incidents.py` |
 

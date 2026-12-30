@@ -1,103 +1,76 @@
-"""Pydantic models for the Nexova supplier directory.
+"""Database tables (SQLModel) for the inventory, stored in Supabase.
 
-Field names, categories and statuses follow supplier-directory/nexova-BRIEFING.md.
+Names and fields follow inventory/nexova-BRIEFING.md. Two rules to keep:
+
+- Asset has no stock column. Stock is always entries minus exits.
+- There is no user table. `user_uuid` holds the uuid of a TinyDB user.
+
+The API never returns these classes. See schemas.py for what it returns.
 """
 
-from __future__ import annotations
+from datetime import datetime, timezone
 
-from datetime import date, datetime
-from enum import Enum
-
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from sqlalchemy import DDL, CheckConstraint, DateTime, event
+from sqlmodel import Field, SQLModel
 
 
-class Country(str, Enum):
-    SPAIN = "Spain"
-    USA = "USA"
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-class Currency(str, Enum):
-    EUR = "EUR"
-    USD = "USD"
+class Asset(SQLModel, table=True):
+    __tablename__ = "asset"
 
-
-class SupplierStatus(str, Enum):
-    ACTIVE = "active"
-    SUSPENDED = "suspended"
-
-
-class Category(str, Enum):
-    JOB_BOARDS = "job_boards"
-    ATS_SOFTWARE = "ats_software"
-    ASSESSMENT_TOOLS = "assessment_tools"
-    TRAINING_PLATFORMS = "training_platforms"
-    PAYROLL_AND_HR_SOFTWARE = "payroll_and_hr_software"
-    VIDEO_INTERVIEW = "video_interview"
-    BACKGROUND_CHECK = "background_check"
-    OFFICE_AND_FACILITIES = "office_and_facilities"
-    IT_AND_SOFTWARE_LICENSES = "it_and_software_licenses"
-
-
-VALID_CATEGORIES = [c.value for c in Category]
-VALID_STATUSES = [s.value for s in SupplierStatus]
-
-# Business rule: the contract currency depends on the country.
-CURRENCY_BY_COUNTRY = {Country.SPAIN: Currency.EUR, Country.USA: Currency.USD}
-
-
-class SupplierCreate(BaseModel):
-    """What the client sends to register a supplier. `updated_at` and `id` are set by the system."""
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    name: str = Field(..., min_length=1, max_length=120, examples=["Personio"])
-    country: Country = Field(..., examples=["Spain"])
-    categories: list[Category] = Field(..., min_length=1, examples=[["payroll_and_hr_software"]])
-    monthly_rate: float = Field(..., gt=0, examples=[450.0])
-    currency: Currency = Field(..., examples=["EUR"])
-    status: SupplierStatus = Field(SupplierStatus.ACTIVE, examples=["active"])
-    contract_renewal_date: date | None = Field(None, examples=["2026-06-30"])
-    contact_email: EmailStr | None = Field(None, examples=["sales@personio.com"])
-    notes: str | None = Field(None, max_length=500)
-
-    @field_validator("categories")
-    @classmethod
-    def no_duplicate_categories(cls, value: list[Category]) -> list[Category]:
-        return list(dict.fromkeys(value))
-
-    @model_validator(mode="after")
-    def currency_matches_country(self) -> "SupplierCreate":
-        expected = CURRENCY_BY_COUNTRY[self.country]
-        if self.currency != expected:
-            raise ValueError(
-                f"Suppliers from {self.country.value} must use {expected.value}, not {self.currency.value}."
-            )
-        return self
-
-
-class Supplier(BaseModel):
-    """A supplier as returned by the API."""
-
-    id: int
+    id: int | None = Field(default=None, primary_key=True)
     name: str
-    country: Country
-    categories: list[Category]
-    monthly_rate: float
-    currency: Currency
-    updated_at: datetime
-    status: SupplierStatus
-    contract_renewal_date: date | None = None
-    contact_email: str | None = None
-    notes: str | None = None
+    sku: str = Field(unique=True, index=True)
+    category: str
+    office: str = Field(index=True)
 
 
-class RateUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class AssetEntry(SQLModel, table=True):
+    """A delivery received. Adds stock."""
 
-    monthly_rate: float = Field(..., gt=0, examples=[1290.0])
+    __tablename__ = "asset_entry"
+    __table_args__ = (CheckConstraint("quantity > 0", name="asset_entry_quantity_positive"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    asset_id: int = Field(foreign_key="asset.id", index=True)
+    quantity: int
+    supplier: str
+    office: str
+    created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+    user_uuid: str
 
 
-class StatusUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class AssetExit(SQLModel, table=True):
+    """Units given to an employee or consumed. Removes stock."""
 
-    status: SupplierStatus = Field(..., examples=["suspended"])
+    __tablename__ = "asset_exit"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="asset_exit_quantity_positive"),
+        CheckConstraint(
+            "(exit_type = 'allocation' AND assigned_to IS NOT NULL)"
+            " OR (exit_type = 'consumption' AND assigned_to IS NULL)",
+            name="asset_exit_assigned_to_matches_type",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    asset_id: int = Field(foreign_key="asset.id", index=True)
+    quantity: int
+    exit_type: str
+    assigned_to: str | None = None
+    office: str
+    created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+    user_uuid: str
+
+
+# Supabase publishes new tables on a public web API. Row level security closes that door:
+# only this backend, which owns the tables, can read or write them.
+for _model in (Asset, AssetEntry, AssetExit):
+    event.listen(
+        _model.__table__,
+        "after_create",
+        DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),
+    )
