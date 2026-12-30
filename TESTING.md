@@ -4,13 +4,13 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 
 | Suite | Where | Tests | Coverage |
 | --- | --- | --- | --- |
-| API (pytest) | `services/api/tests/` | 452 | 99% on the authentication module, 98% on the whole API |
+| API (pytest) | `services/api/tests/` | 488 | 99% on the authentication module, 98% on the whole API |
 | Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 126 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts`, `lib/reporting.ts`, `lib/knowledge.ts`, `lib/rfp.ts` |
 | Worker (pytest) | `tests/workers/` | 6 | A real worker with a real Redis: retries, dead letter queue, and a process that dies halfway |
 | Nightly job (pytest) | `tests/scripts/` | 19 | The script as a real process: status, lock with four copies at once, failures, stops. 10 need PostgreSQL |
 | Pipeline KPIs (pytest) | `tests/pipelines/test_pipeline.py` | 35 | Every KPI task of `data/pipelines/pipeline.py`, without a database |
 | Knowledge base (pytest) | `tests/pipelines/test_rag.py` | 27 | Search, answers and loading, with a fake AI and Qdrant in memory |
-| Support agent (pytest) | `tests/pipelines/test_agent_graph.py`, `test_agent_evals.py` | 28 | The graph with a fake model, and evals over recorded traces |
+| Support agent (pytest) | `tests/pipelines/test_agent_graph.py`, `test_agent_evals.py` | 45 | The graph with a fake model, and evals over recorded traces |
 
 Results from 2026-12-30.
 

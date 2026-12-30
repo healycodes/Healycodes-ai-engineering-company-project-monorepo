@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "services" / "api"), str(ROOT / "data")]
 
 from agent import graph as agent_graph  # noqa: E402
+from agent.plan import Plan  # noqa: E402
 from agent.graph import AgentState, GraphError, build_graph, check_connections, checked, rag  # noqa: E402
 from agent.runs import Agent, RunFailed, RunNotFound  # noqa: E402
 
@@ -24,6 +25,7 @@ CHUNK = {"source_document": "pricing-model", "section": "Corporate training", "c
 def calls(monkeypatch):
     """What the search and the model were asked."""
     made = []
+    monkeypatch.setattr(agent_graph, "make_plan", lambda question: Plan(documents=True))
     monkeypatch.setattr(rag, "retrieve", lambda question, *, min_score: made.append(("retrieve", question)) or [CHUNK])
     monkeypatch.setattr(rag, "generate_answer", lambda question, context: made.append(("generate", context)) or "6,200 USD.")
     return made
@@ -41,14 +43,14 @@ def nodes(trace):
 class TestPath:
     def test_the_context_goes_from_one_step_to_the_next(self, agent, calls):
         trace = agent.ask("  How much\n is it? ", "ana")
-        assert nodes(trace) == ["receive_question", "retrieve", "generate_answer"]
+        assert nodes(trace) == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
         assert calls == [("retrieve", "How much is it?"), ("generate", [CHUNK])]  # one search, not two
         assert (trace.status, trace.outcome, trace.answer) == ("completed", "answered", "6,200 USD.")
 
     def test_nothing_found(self, agent, calls, monkeypatch):
         monkeypatch.setattr(rag, "retrieve", lambda question, *, min_score: [])
         trace = agent.ask("The weather?", "ana")
-        assert nodes(trace) == ["receive_question", "retrieve", "no_information"]
+        assert nodes(trace) == ["receive_question", "choose_sources", "retrieve", "no_information"]
         assert trace.answer == agent_graph.NO_INFORMATION and calls == []
 
     @pytest.mark.parametrize("question", ["", "  \n "])
@@ -62,7 +64,8 @@ class TestBuild:
     """A badly built graph fails before anyone asks."""
 
     def test_the_state_is_small(self):
-        assert set(AgentState.__annotations__) == {"question", "context", "answer", "outcome"}
+        assert set(AgentState.__annotations__) == {
+            "question", "plan", "pending", "context", "problems", "answer", "outcome"}
 
     def graph(self, *edges):
         graph = StateGraph(AgentState)
@@ -99,7 +102,7 @@ class TestCheckpoints:
         run = agent.ask("How much is it?", "ana")
         history = list(agent.graph.get_state_history({"configurable": {"thread_id": run.run_id}}))
         assert [state.next for state in reversed(history)] == [
-            ("__start__",), ("receive_question",), ("retrieve",), ("generate_answer",), ()]
+            ("__start__",), ("receive_question",), ("choose_sources",), ("retrieve",), ("generate_answer",), ()]
 
     def test_a_failed_run_continues_where_it_stopped_even_after_a_restart(self, tmp_path, calls, monkeypatch):
         def fail(question, context):
@@ -115,7 +118,7 @@ class TestCheckpoints:
         restarted = Agent(tmp_path / "agent.sqlite")
         resumed = restarted.resume(trace.run_id)
         assert (resumed.status, resumed.answer) == ("completed", "6,200 USD.")
-        assert nodes(resumed) == ["receive_question", "retrieve", "generate_answer"]
+        assert nodes(resumed) == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
         assert [name for name, _ in calls] == ["retrieve", "generate"]  # the search was not repeated
         assert restarted.get_trace(trace.run_id) == resumed
 
@@ -125,8 +128,10 @@ class TestTraces:
         run = agent.ask("How much is it?", "ana")
         saved = agent.get_trace(run.run_id)
         assert saved == run
-        assert saved.steps[1].produced == {"context": ["pricing-model#2 Corporate training"]}
-        assert saved.steps[2].produced == {"answer": "6,200 USD.", "outcome": "answered"}
+        assert saved.sources == ["documents"]
+        assert saved.steps[2].produced == {
+            "context": ["pricing-model#2 Corporate training"], "pending": [], "problems": []}
+        assert saved.steps[3].produced == {"answer": "6,200 USD.", "outcome": "answered"}
 
     def test_newest_first(self, agent, calls):
         runs = [agent.ask(question, "ana").run_id for question in ("one", "two", "three")]

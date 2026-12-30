@@ -2,7 +2,9 @@
 
 import pytest
 
+from agent import graph
 from agent.graph import rag
+from agent.plan import Plan
 from agent.runs import Agent, get_agent
 from conftest import register_and_login
 from database import users_table
@@ -14,6 +16,7 @@ CHUNK = {"source_document": "pricing-model", "section": "Corporate training", "c
 def ana(client, tmp_path, monkeypatch):
     agent = Agent(tmp_path / "agent.sqlite")
     client.app.dependency_overrides[get_agent] = lambda: agent
+    monkeypatch.setattr(graph, "make_plan", lambda question: Plan(documents=True))
     monkeypatch.setattr(rag, "retrieve", lambda question, *, min_score: [CHUNK] if "cost" in question else [])
     monkeypatch.setattr(rag, "generate_answer", lambda question, context: "It starts at 6,200 USD.")
     yield register_and_login(client)
@@ -28,7 +31,8 @@ def test_it_answers_and_says_where_the_trace_is(client, ana):
     body = ask(client, ana).json()
     assert (body["answer"], body["outcome"]) == ("It starts at 6,200 USD.", "answered")
     trace = client.get(f"/agent/runs/{body['run_id']}", headers=ana).json()
-    assert [step["node"] for step in trace["steps"]] == ["receive_question", "retrieve", "generate_answer"]
+    assert [step["node"] for step in trace["steps"]] == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
+    assert body["sources"] == ["documents"]
 
 
 def test_without_information_it_says_so(client, ana):

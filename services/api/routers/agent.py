@@ -25,7 +25,8 @@ class Question(BaseModel):
 
 class Answer(BaseModel):
     answer: str
-    outcome: Literal["answered", "no_information"]
+    outcome: Literal["answered", "no_information", "not_confirmed"]
+    sources: list[str] = Field(description="Where it looked, in order: documents, tickets, stock")
     run_id: str = Field(description="To look at the trace: GET /agent/runs/{run_id}")
 
 
@@ -40,7 +41,7 @@ def ask(body: Question, user: User = Depends(get_current_user), agent: Agent = D
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail) from failure
     if run.outcome == "invalid_question":
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=run.answer)
-    return Answer(answer=run.answer, outcome=run.outcome, run_id=run.run_id)
+    return Answer(answer=run.answer, outcome=run.outcome, sources=run.sources, run_id=run.run_id)
 
 
 def _manager(user: User = Depends(get_current_user)) -> User:

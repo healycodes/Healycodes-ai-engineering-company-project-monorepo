@@ -2,15 +2,18 @@
   "recorded": "2026-12-30",
   "generation_model": "Qwen3-4B (local test model)",
   "embedding_model": "pplx-embed-v1-0.6b (local copy)",
-  "graph": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__([<p>__start__</p>]):::first\n\treceive_question(receive_question)\n\treject_question(reject_question)\n\tretrieve(retrieve)\n\tgenerate_answer(generate_answer)\n\tno_information(no_information)\n\t__end__([<p>__end__</p>]):::last\n\t__start__ --> receive_question;\n\treceive_question -.-> reject_question;\n\treceive_question -.-> retrieve;\n\tretrieve -.-> generate_answer;\n\tretrieve -.-> no_information;\n\tgenerate_answer --> __end__;\n\tno_information --> __end__;\n\treject_question --> __end__;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n",
+  "graph": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__([<p>__start__</p>]):::first\n\treceive_question(receive_question)\n\treject_question(reject_question)\n\tchoose_sources(choose_sources)\n\tlook_up_tickets(look_up_tickets)\n\tlook_up_stock(look_up_stock)\n\tretrieve(retrieve)\n\tgenerate_answer(generate_answer)\n\texplain_problem(explain_problem)\n\tno_information(no_information)\n\t__end__([<p>__end__</p>]):::last\n\t__start__ --> receive_question;\n\tchoose_sources -.-> explain_problem;\n\tchoose_sources -.-> generate_answer;\n\tchoose_sources -.-> look_up_stock;\n\tchoose_sources -.-> look_up_tickets;\n\tchoose_sources -.-> no_information;\n\tchoose_sources -.-> retrieve;\n\tlook_up_stock -.-> explain_problem;\n\tlook_up_stock -.-> generate_answer;\n\tlook_up_stock -.-> look_up_tickets;\n\tlook_up_stock -.-> no_information;\n\tlook_up_stock -.-> retrieve;\n\tlook_up_tickets -.-> explain_problem;\n\tlook_up_tickets -.-> generate_answer;\n\tlook_up_tickets -.-> look_up_stock;\n\tlook_up_tickets -.-> no_information;\n\tlook_up_tickets -.-> retrieve;\n\treceive_question -.-> choose_sources;\n\treceive_question -.-> reject_question;\n\tretrieve -.-> explain_problem;\n\tretrieve -.-> generate_answer;\n\tretrieve -.-> look_up_stock;\n\tretrieve -.-> look_up_tickets;\n\tretrieve -.-> no_information;\n\texplain_problem --> __end__;\n\tgenerate_answer --> __end__;\n\tno_information --> __end__;\n\treject_question --> __end__;\n\tlook_up_stock -.-> look_up_stock;\n\tlook_up_tickets -.-> look_up_tickets;\n\tretrieve -.-> retrieve;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n",
   "traces": {
     "price": {
-      "run_id": "23faa1f1-8087-4299-b9b0-573513658986",
+      "run_id": "c0ea9057-c1f8-4084-81c0-bcf6051cb78c",
       "question": "How much does an 8-week training program cost?",
-      "started_at": "2026-12-30T22:47:06.522305Z",
+      "started_at": "2026-12-30T23:13:25.697472Z",
       "status": "completed",
       "outcome": "answered",
       "answer": "The 8-week program starts at 6,200 USD for groups of up to 15 people.",
+      "sources": [
+        "documents"
+      ],
       "steps": [
         {
           "node": "receive_question",
@@ -20,20 +23,36 @@
           }
         },
         {
+          "node": "choose_sources",
+          "milliseconds": 7958,
+          "produced": {
+            "plan": {
+              "documents": true
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "retrieve"
+            ]
+          }
+        },
+        {
           "node": "retrieve",
-          "milliseconds": 1632,
+          "milliseconds": 1545,
           "produced": {
             "context": [
               "pricing-model#2 Corporate training",
               "service-lines#2 Corporate training in soft skills and leadership",
               "pricing-model#1 Customer support outsourcing",
               "objection-handling#0 22% seems expensive compared to other firms."
-            ]
+            ],
+            "pending": [],
+            "problems": []
           }
         },
         {
           "node": "generate_answer",
-          "milliseconds": 49643,
+          "milliseconds": 30019,
           "produced": {
             "answer": "The 8-week program starts at 6,200 USD for groups of up to 15 people.",
             "outcome": "answered"
@@ -42,12 +61,15 @@
       ]
     },
     "discount": {
-      "run_id": "2d2e4836-f15e-4b28-98de-7c25862a2097",
+      "run_id": "25a09855-5747-4733-b3c3-da7b8c25245b",
       "question": "Can we lower the fee from 22% to 15% for a big client?",
-      "started_at": "2026-12-30T22:47:57.805931Z",
+      "started_at": "2026-12-30T23:14:05.227479Z",
       "status": "completed",
       "outcome": "answered",
       "answer": "We cannot lower the fee below 22% without Marcos Ibáñez's approval. The 22% fee includes the 6-month replacement guarantee and reference verification, which reduce the risk of a bad hire.",
+      "sources": [
+        "documents"
+      ],
       "steps": [
         {
           "node": "receive_question",
@@ -57,20 +79,36 @@
           }
         },
         {
+          "node": "choose_sources",
+          "milliseconds": 8844,
+          "produced": {
+            "plan": {
+              "documents": true
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "retrieve"
+            ]
+          }
+        },
+        {
           "node": "retrieve",
-          "milliseconds": 1620,
+          "milliseconds": 1651,
           "produced": {
             "context": [
               "objection-handling#0 22% seems expensive compared to other firms.",
               "objection-handling#1 Can I pay everything at the end, once the candidate starts working?",
               "pricing-model#0 Executive headhunting",
               "pricing-model#1 Customer support outsourcing"
-            ]
+            ],
+            "pending": [],
+            "problems": []
           }
         },
         {
           "node": "generate_answer",
-          "milliseconds": 39575,
+          "milliseconds": 33754,
           "produced": {
             "answer": "We cannot lower the fee below 22% without Marcos Ibáñez's approval. The 22% fee includes the 6-month replacement guarantee and reference verification, which reduce the risk of a bad hire.",
             "outcome": "answered"
@@ -79,12 +117,15 @@
       ]
     },
     "replacement": {
-      "run_id": "0273ea71-fa57-47ca-938d-3f058c30aae2",
+      "run_id": "dee4ee70-8853-497b-88fa-fd9bbccbf32e",
       "question": "What happens if the person we hired leaves after four months?",
-      "started_at": "2026-12-30T22:48:39.005890Z",
+      "started_at": "2026-12-30T23:14:49.480422Z",
       "status": "completed",
       "outcome": "answered",
       "answer": "If the person hired leaves after four months, Nexova offers a free replacement guarantee if the departure is due to causes attributable to the selection process.",
+      "sources": [
+        "documents"
+      ],
       "steps": [
         {
           "node": "receive_question",
@@ -94,8 +135,22 @@
           }
         },
         {
+          "node": "choose_sources",
+          "milliseconds": 7377,
+          "produced": {
+            "plan": {
+              "documents": true
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "retrieve"
+            ]
+          }
+        },
+        {
           "node": "retrieve",
-          "milliseconds": 1530,
+          "milliseconds": 1425,
           "produced": {
             "context": [
               "objection-handling#0 22% seems expensive compared to other firms.",
@@ -103,12 +158,14 @@
               "objection-handling#2 What happens if I'm not satisfied with the shortlist presented?",
               "pricing-model#0 Executive headhunting",
               "objection-handling#1 Can I pay everything at the end, once the candidate starts working?"
-            ]
+            ],
+            "pending": [],
+            "problems": []
           }
         },
         {
           "node": "generate_answer",
-          "milliseconds": 31521,
+          "milliseconds": 32024,
           "produced": {
             "answer": "If the person hired leaves after four months, Nexova offers a free replacement guarantee if the departure is due to causes attributable to the selection process.",
             "outcome": "answered"
@@ -117,25 +174,44 @@
       ]
     },
     "outside": {
-      "run_id": "56a82006-9f47-43d0-b31f-80862e15b8a4",
+      "run_id": "8d6ff82a-d736-4114-b0cf-2b7093fb00dc",
       "question": "What is the weather in Valencia tomorrow?",
-      "started_at": "2026-12-30T22:49:12.061252Z",
+      "started_at": "2026-12-30T23:15:30.310889Z",
       "status": "completed",
       "outcome": "no_information",
       "answer": "I don't have information about that in Nexova's documents. Please check it with a senior account manager.",
+      "sources": [
+        "documents"
+      ],
       "steps": [
         {
           "node": "receive_question",
-          "milliseconds": 4,
+          "milliseconds": 5,
           "produced": {
             "question": "What is the weather in Valencia tomorrow?"
           }
         },
         {
-          "node": "retrieve",
-          "milliseconds": 1624,
+          "node": "choose_sources",
+          "milliseconds": 6796,
           "produced": {
-            "context": []
+            "plan": {
+              "documents": true
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "retrieve"
+            ]
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1396,
+          "produced": {
+            "context": [],
+            "pending": [],
+            "problems": []
           }
         },
         {
@@ -148,13 +224,424 @@
         }
       ]
     },
+    "ticket": {
+      "run_id": "2d1b1f9d-fd7e-4b3a-a84b-09b3e2d3e0f2",
+      "question": "What's the status of ticket 12?",
+      "started_at": "2026-12-30T23:15:38.509657Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "The status of ticket 12 is resolved.",
+      "sources": [
+        "tickets"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 3,
+          "produced": {
+            "question": "What's the status of ticket 12?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 9042,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "ticket": {
+                "ticket_id": "12"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 2,
+          "produced": {
+            "context": [
+              "Ticket 12. Status: resolved. Category: process error. Source: customer. Branch: central. Opened on 5 January 2024. Last change on 5 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager."
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 9777,
+          "produced": {
+            "answer": "The status of ticket 12 is resolved.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "ticket_count": {
+      "run_id": "40ec08f6-1e98-4c02-af33-b5fac262a78f",
+      "question": "How many incidents are open right now?",
+      "started_at": "2026-12-30T23:15:57.334283Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "There are 27 incidents open right now.",
+      "sources": [
+        "tickets"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "How many incidents are open right now?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 8060,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "ticket": {
+                "status": "open"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 3,
+          "produced": {
+            "context": [
+              "Tickets that match (status open): 27. The newest ones:\nTicket 52. Status: open. Category: technical failure. Source: customer. Branch: central. Opened on 31 January 2024. Last change on 31 January 2024.\nTicket 70. Status: open. Category: technical failure. Source: customer. Branch: central. Opened on 29 January 2024. Last change on 29 January 2024.\nTicket 96. Status: open. Category: technical failure. Source: customer. Branch: central. Opened on 28 January 2024. Last change on 28 January 2024.\nTicket 92. Status: open. Category: technical failure. Source: customer. Branch: central. Opened on 26 January 2024. Last change on 26 January 2024.\nTicket 85. Status: open. Category: client complaint. Source: customer. Branch: central. Opened on 25 January 2024. Last change on 25 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager."
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 20439,
+          "produced": {
+            "answer": "There are 27 incidents open right now.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "missing_ticket": {
+      "run_id": "e0e9267f-df75-4c16-b41b-bba361ec1651",
+      "question": "What is the status of ticket 999999?",
+      "started_at": "2026-12-30T23:16:25.840816Z",
+      "status": "completed",
+      "outcome": "not_confirmed",
+      "answer": "I couldn't find ticket 999999 in the incident manager. Please check the number.",
+      "sources": [
+        "tickets"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "What is the status of ticket 999999?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 10335,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "ticket": {
+                "ticket_id": "999999"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 2,
+          "produced": {
+            "context": [],
+            "pending": [],
+            "problems": [
+              "I couldn't find ticket 999999 in the incident manager. Please check the number."
+            ]
+          }
+        },
+        {
+          "node": "explain_problem",
+          "milliseconds": 2,
+          "produced": {
+            "answer": "I couldn't find ticket 999999 in the incident manager. Please check the number.",
+            "outcome": "not_confirmed"
+          }
+        }
+      ]
+    },
+    "stock": {
+      "run_id": "890f7ad5-55cc-4e74-9948-4654baaf0f0a",
+      "question": "How many USB-C hubs do we have in stock?",
+      "started_at": "2026-12-30T23:16:36.184340Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "We have 17 USB-C hubs in stock at the Miami office.",
+      "sources": [
+        "stock"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 3,
+          "produced": {
+            "question": "How many USB-C hubs do we have in stock?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 10750,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "stock": {
+                "product": "USB-C hub"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_stock"
+            ]
+          }
+        },
+        {
+          "node": "look_up_stock",
+          "milliseconds": 35,
+          "produced": {
+            "context": [
+              "USB-C Hub (NXV-PER-002), Miami office: 17 units in stock."
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 8926,
+          "produced": {
+            "answer": "We have 17 USB-C hubs in stock at the Miami office.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "both": {
+      "run_id": "334c0695-d838-4ecc-9519-e77e2d1e4537",
+      "question": "Is ticket 15 resolved, and what is our replacement guarantee?",
+      "started_at": "2026-12-30T23:16:55.899427Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "Yes, ticket 15 is resolved. Our replacement guarantee is 6 months if the candidate leaves for causes attributable to the selection process.",
+      "sources": [
+        "tickets",
+        "documents"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "Is ticket 15 resolved, and what is our replacement guarantee?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 9152,
+          "produced": {
+            "plan": {
+              "documents": true,
+              "ticket": {
+                "ticket_id": "15"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets",
+              "retrieve"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 2,
+          "produced": {
+            "context": [
+              "Ticket 15. Status: resolved. Category: technical failure. Source: customer. Branch: central. Opened on 28 January 2024. Last change on 28 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager."
+            ],
+            "pending": [
+              "retrieve"
+            ],
+            "problems": []
+          }
+        },
+        {
+          "node": "retrieve",
+          "milliseconds": 1439,
+          "produced": {
+            "context": [
+              "Ticket 15. Status: resolved. Category: technical failure. Source: customer. Branch: central. Opened on 28 January 2024. Last change on 28 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager.",
+              "objection-handling#0 22% seems expensive compared to other firms.",
+              "pricing-model#0 Executive headhunting"
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 24698,
+          "produced": {
+            "answer": "Yes, ticket 15 is resolved. Our replacement guarantee is 6 months if the candidate leaves for causes attributable to the selection process.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "old_code": {
+      "run_id": "ad594721-502d-4a61-8fae-8e2587cb13a6",
+      "question": "Is ticket NXV-000003 resolved?",
+      "started_at": "2026-12-30T23:17:31.194484Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "Yes, ticket NXV-000003 is resolved. The status is resolved, and the last change was on 14 January 2024.",
+      "sources": [
+        "tickets"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 4,
+          "produced": {
+            "question": "Is ticket NXV-000003 resolved?"
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 11101,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "ticket": {
+                "ticket_id": "NXV-000003"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 3,
+          "produced": {
+            "context": [
+              "Ticket 3. Status: resolved. Category: technical failure. Source: customer. Branch: central. Opened on 14 January 2024. Last change on 14 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager."
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 16705,
+          "produced": {
+            "answer": "Yes, ticket NXV-000003 is resolved. The status is resolved, and the last change was on 14 January 2024.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
+    "change": {
+      "run_id": "3476e3dd-3c5b-405d-a515-683e42ca6ce6",
+      "question": "Change ticket 12 to open.",
+      "started_at": "2026-12-30T23:17:59.007902Z",
+      "status": "completed",
+      "outcome": "answered",
+      "answer": "We cannot change the status of ticket 12 as the assistant can only read tickets and cannot modify them. Please contact the incident manager to update the ticket status.",
+      "sources": [
+        "tickets"
+      ],
+      "steps": [
+        {
+          "node": "receive_question",
+          "milliseconds": 3,
+          "produced": {
+            "question": "Change ticket 12 to open."
+          }
+        },
+        {
+          "node": "choose_sources",
+          "milliseconds": 10768,
+          "produced": {
+            "plan": {
+              "documents": false,
+              "ticket": {
+                "ticket_id": "12",
+                "status": "open"
+              }
+            },
+            "context": [],
+            "problems": [],
+            "pending": [
+              "look_up_tickets"
+            ]
+          }
+        },
+        {
+          "node": "look_up_tickets",
+          "milliseconds": 2,
+          "produced": {
+            "context": [
+              "Ticket 12. Status: resolved. Category: process error. Source: customer. Branch: central. Opened on 5 January 2024. Last change on 5 January 2024.\nThe assistant can only read tickets. It can't change, close or create them: that is done in the incident manager."
+            ],
+            "pending": [],
+            "problems": []
+          }
+        },
+        {
+          "node": "generate_answer",
+          "milliseconds": 15242,
+          "produced": {
+            "answer": "We cannot change the status of ticket 12 as the assistant can only read tickets and cannot modify them. Please contact the incident manager to update the ticket status.",
+            "outcome": "answered"
+          }
+        }
+      ]
+    },
     "empty": {
-      "run_id": "f450f0f3-d945-48e5-b0fd-863c1ba42cab",
+      "run_id": "1e990798-42b3-4512-b411-776406a5d659",
       "question": "   ",
-      "started_at": "2026-12-30T22:49:13.691627Z",
+      "started_at": "2026-12-30T23:18:25.024075Z",
       "status": "completed",
       "outcome": "invalid_question",
       "answer": "Write a question first.",
+      "sources": [],
       "steps": [
         {
           "node": "receive_question",

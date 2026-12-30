@@ -6,7 +6,8 @@ import { askKnowledgeBase, MAX_QUESTION, questionProblem } from "@/lib/knowledge
 const EXAMPLES = [
   "How much does an 8-week training program cost?",
   "What happens if the shortlist doesn't work for the client?",
-  "How long does an executive search take?",
+  "What's the status of ticket 12?",
+  "How many USB-C hubs do we have in stock?",
 ];
 
 type State =
@@ -44,7 +45,7 @@ export function SalesAssistant() {
     <div data-dark-ready className="max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Sales assistant</h1>
       <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
-        Ask about our services, prices, delivery times and common objections. The answers come from Nexova&apos;s own documents.
+        Ask about our services, prices and common objections, or about a support ticket or the stock of a product. The assistant looks in the right place by itself.
       </p>
 
       <form onSubmit={submit} noValidate className="mt-8">
@@ -109,7 +110,7 @@ export function SalesAssistant() {
             <h2 className="text-sm text-slate-500 dark:text-slate-400">{state.question}</h2>
             {state.status === "loading" && (
               <p className="mt-3 animate-pulse text-base text-slate-500 motion-reduce:animate-none dark:text-slate-400">
-                Looking for the answer in our documents…
+                Looking for the answer…
               </p>
             )}
             {state.status === "done" && (

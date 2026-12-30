@@ -43,6 +43,7 @@ class Trace(BaseModel):
     status: Literal["completed", "failed"]
     outcome: str | None = None
     answer: str | None = None
+    sources: list[str] = []  # where it looked, in order: documents, tickets, stock
     steps: list[Step]
     failed_node: str | None = None
     error: str | None = None  # the kind of error, never its text
@@ -60,11 +61,16 @@ class RunNotFound(Exception):
     pass
 
 
+SOURCES = {"retrieve": "documents", "look_up_tickets": "tickets", "look_up_stock": "stock"}
+
+
 def _summary(update: dict[str, Any]) -> dict[str, Any]:
-    """What a step produced. The pieces of the documents are named, not copied."""
+    """What a step produced. The pieces of the documents are named, not copied. Live data is kept as it was then."""
     result = dict(update)
     if "context" in result:
-        result["context"] = [f"{c['source_document']}#{c['chunk_index']} {c['section']}" for c in result["context"]]
+        result["context"] = [
+            c["text"] if c["source_document"] in ("incident-manager", "inventory")
+            else f"{c['source_document']}#{c['chunk_index']} {c['section']}" for c in result["context"]]
     return result
 
 
@@ -100,6 +106,8 @@ class Agent:
         try:
             for node, update, milliseconds in self._steps(start, config):
                 trace.steps.append(Step(node=node, milliseconds=milliseconds, produced=_summary(update)))
+                if node in SOURCES:
+                    trace.sources.append(SOURCES[node])
         except Exception as error:
             waiting = self.graph.get_state(config).next
             trace.failed_node, trace.error = (waiting[0] if waiting else None), type(error).__name__

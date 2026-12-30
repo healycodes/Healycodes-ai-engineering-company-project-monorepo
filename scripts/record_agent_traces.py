@@ -1,7 +1,7 @@
 """Ask the evaluation questions to the real agent, and save its traces for the evals.
 
-It uses the real models and the real Qdrant, so it needs LLM_API_KEY and the documents loaded
-(data/process/rag.py). The evals only read the file, so they are free, fast and always the same.
+It uses the real models, Qdrant, incident manager and inventory. It needs LLM_API_KEY, DATABASE_URL,
+the documents loaded (data/process/rag.py) and the tickets loaded (scripts/seed_incidents.py). The evals only read the file, so they are free, fast and always the same.
 Run it again after changing the graph, the instructions, the documents or a model:
 
     uv run --project services/api python scripts/record_agent_traces.py
@@ -37,7 +37,7 @@ def main() -> int:
                 print(f"{failure}: {failure.trace.error}. Nothing was saved.")
                 return 1
             traces[name] = run.model_dump(mode="json", exclude={"user_uuid", "failed_node", "error"})
-            print(f"\n{name}: {question.strip() or '(empty)'}\n  {' > '.join(s.node for s in run.steps)}\n  {run.answer}")
+            print(f"\n{name}: {question.strip() or '(empty)'}\n  {' > '.join(s.node for s in run.steps)}\n  sources: {', '.join(run.sources) or 'none'}\n  {run.answer}")
         saved = {
             "recorded": date.today().isoformat(),
             "generation_model": GENERATION_MODEL, "embedding_model": EMBEDDING_MODEL,

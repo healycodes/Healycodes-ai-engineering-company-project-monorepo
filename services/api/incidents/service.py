@@ -89,6 +89,13 @@ def already_imported(ticket_id: str) -> bool:
         return seed_imports_table().contains(Q.ticket_id == ticket_id)
 
 
+def find_imported(ticket_id: str) -> int | None:
+    """The incident that came from a ticket of the old system ("NXV-000482"), or None."""
+    with lock:
+        row = seed_imports_table().get(Q.ticket_id == ticket_id)
+    return row["incident_id"] if row else None
+
+
 def insert_seed(ticket_id: str, fields: dict) -> int:
     """Insert one transformed CSV row and remember its ticket_id (not stored on the incident)."""
     with lock:

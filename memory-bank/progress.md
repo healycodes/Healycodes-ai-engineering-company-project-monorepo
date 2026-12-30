@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/langgraph-agent-base`, on top of `feature/sse-notifications`: the knowledge base assistant as a LangGraph agent.
+Branch `feature/langgraph-external-tools`, on top of `feature/langgraph-agent-base`: the support agent looks up tickets and stock.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/langgraph-agent-base`, on top of `feature/sse-notifications`: th
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Support agent, part 2: a model chooses between the documents, the incident manager and the inventory. Both tools only read, with a time limit and an honest answer if they fail | `services/api/agent/plan.py`, `services/api/agent/tools.py`, `services/api/tests/test_agent_tools.py` |
 | Support agent, part 1: LangGraph graph over the knowledge base, with checkpoints, traces in SQLite and evals over recorded traces. The Sales assistant page uses it | `services/api/agent/`, `services/api/routers/agent.py`, `tests/pipelines/test_agent_*.py`, `docs/support-agent/` |
 | Live notifications (Milestone 10, part 1): RFP tickets in Supabase, SSE stream through Redis, recovery with `Last-Event-ID`, and a panel on the dashboard | `services/api/rfp/`, `services/api/routers/rfp.py`, `uis/backoffice/lib/rfp.ts`, `docs/rfp-notifications/` |
 | Knowledge base (Milestone 7): four company documents in Qdrant, search with a minimum score, answers in the voice of sales, `POST /knowledge/query` and the Sales assistant page. Recall@3 of 100% on 16 questions | `data/process/rag.py`, `data/pipelines/rag.py`, `services/api/routers/knowledge.py`, `uis/backoffice/app/(app)/knowledge/`, `docs/rag/rag-design.md` |
@@ -83,6 +84,7 @@ Branch `feature/langgraph-agent-base`, on top of `feature/sse-notifications`: th
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/langgraph-external-tools` | Ticket and stock tools, source selection, 36 tool tests, 29 evals |
 | 2026-12-30 | `feature/langgraph-agent-base` | Agent graph, `/agent` endpoints, 16 graph tests, 9 API tests, 12 evals |
 | 2026-12-30 | `feature/sse-notifications` | Tables `rfp` and `rfp_ticket`, three `/rfp` endpoints, live panel on the dashboard, 22 API tests and 13 Jest tests |
 | 2026-12-30 | `feature/rag-knowledge-base` | Qdrant in Docker, indexing, search and answers, endpoint, page with dark mode, 27 tests without services, retrieval evaluation |

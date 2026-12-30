@@ -38,6 +38,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Knowledge base: Qdrant and the 4Geeks AI gateway, through the `openai` SDK and with no RAG framework. Two different models, their ids in `.env`. Answers with figures that are not in the documents are rejected | `docs/rag/rag-design.md` |
 | Live notifications use SSE read with `fetch`, not WebSockets or `EventSource`. Redis carries the announcement and keeps nothing: what was missed is read from the database | `docs/rfp-notifications/README.md` |
 | Support agent: LangGraph, only for the graph and the checkpoints. The models are called through `data/pipelines/rag.py`. Traces are ours, in SQLite, and not in LangSmith | `docs/support-agent/README.md` |
+| The tools of the agent call the service layer of the API and not its own HTTP endpoints. Titles and descriptions of tickets are never sent to the AI service | `docs/support-agent/README.md` |
 | Scheduled jobs are independent processes started by the system's crontab, never inside FastAPI. Their status and their lock are the `status` column of `job_runs` | `services/job_runner/README.md` |
 | Long work goes to a Celery worker through Redis, never to the API's process. Messages have only ids, tasks are safe to repeat, and what fails for good is in `dead_letter_tasks` | `docs/async-tasks/README.md` |
 | New inventory columns are added on start by `inventory/upgrade.py` (`ADD COLUMN IF NOT EXISTS`), until there are migrations | `services/api/README.md` |
