@@ -4,9 +4,9 @@ Answer to the management team's RFI: can the system tell us what is happening in
 
 **Yes.** This plan defines **26 events**: **5 mandatory** ones from the telemetry BRIEFING and **21 opportunities** found by going through the backoffice. By category: inventory 6, forms 2, suppliers 2, incidents 2, candidates 1, authentication 7, performance 2, errors 2, navigation 1, telemetry 1.
 
-Nothing is instrumented yet. The exact rules for each event are in [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). If the two files ever disagree, the JSON wins.
+The backoffice and the API send these events since `feature/telemetry-capture` (`uis/backoffice/lib/telemetry.ts` and `services/api/telemetry/`). They are not stored yet. The exact rules for each event are in [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). If the two files ever disagree, the JSON wins.
 
-Contents: [1. Questions](#1-the-questions-and-the-event-that-answers-each-one) · [2. Inventory flow](#2-the-inventory-flow) · [3. Gaps to close first](#3-gaps-to-close-first) · [4. Catalogue](#4-catalogue) · [5. Envelope](#5-event-envelope) · [6. Events in detail](#6-events-in-detail) · [7. Delivery](#7-delivery) · [8. Privacy](#8-privacy) · [9. Risks and exclusions](#9-risks-and-exclusions) · [10. Open decisions](#10-open-decisions)
+Contents: [1. Questions](#1-the-questions-and-the-event-that-answers-each-one) · [2. Inventory flow](#2-the-inventory-flow) · [3. Gaps that were closed](#3-gaps-that-were-closed) · [4. Catalogue](#4-catalogue) · [5. Envelope](#5-event-envelope) · [6. Events in detail](#6-events-in-detail) · [7. Delivery](#7-delivery) · [8. Privacy](#8-privacy) · [9. Risks and exclusions](#9-risks-and-exclusions) · [10. Open decisions](#10-open-decisions)
 
 ## 1. The questions, and the event that answers each one
 
@@ -57,20 +57,20 @@ How to calculate points 8 and 9:
 - **Point 8.** After the `201`, call `GET /inventory/products/{id}`. That is the stock now. Stock before is that number plus the quantity of the order. Fire only if before ≥ `minimum_stock` and now < `minimum_stock`, so a product that stays low does not fire on every order.
 - **Point 9.** The response of `POST /inventory/orders/inbound` includes `previous_unit_cost` (section 3). `variance_pct = (unit_cost - previous_unit_cost) / previous_unit_cost * 100`, rounded to 2 decimals. Fire if it is above 10 or below -10. If `previous_unit_cost` is `null` or 0, do nothing.
 
-## 3. Gaps to close first
+## 3. Gaps that were closed
 
-The telemetry BRIEFING and the inventory built in NXV-0201 don't use the same fields. The BRIEFING's names are the ones sent, and these changes make them available:
+The telemetry BRIEFING and the inventory built in NXV-0201 didn't use the same fields. The BRIEFING's names are the ones sent, and these changes made them available:
 
-| The BRIEFING needs | Today | Change needed |
+| The BRIEFING needs | Before | Change made |
 | --- | --- | --- |
 | `product_category`: `training_kit`, `certification`, `onboarding_equipment` | `asset.category` has other values: `hardware`, `peripherals`, `office_supplies`, `training_materials` | New column `asset.product_category`, which can be empty. `category` stays as it is |
 | `programme_id` | Does not exist | New column `asset.programme_id`, in lowercase with hyphens, such as `b2b-sales`. Equipment for new hires uses `onboarding` |
 | Unit cost | Does not exist | New column `asset_entry.unit_cost`, a new field in the entry form, and `previous_unit_cost` in the answer of `POST /inventory/orders/inbound` |
-| Configured minimum | A constant per category, `LOW_STOCK` in `lib/inventory.ts` | New column `asset.minimum_stock`. The screen and the event must use the same rule: low means **below** the minimum |
+| Configured minimum | A constant per category, `LOW_STOCK` in `lib/inventory.ts` | New column `asset.minimum_stock`. The screen and the event use the same rule: low means **below** the minimum |
 | `office`: `valencia`, `miami` | `Valencia`, `Miami` | No change. Send it in lowercase |
 | `currency` | Does not exist | No change. `valencia` is `EUR` and `miami` is `USD` |
 | `product_id` | `asset.id` | No change. The same number with another name |
-| `sessionId`, `requestId` in the API | Not sent | `authFetch()` adds the headers `X-Session-ID` and `X-Request-ID`. The API allows both in CORS and writes the request id in its logs |
+| `sessionId`, `requestId` in the API | Not sent | `authFetch()` adds the headers `X-Session-ID` and `X-Request-ID`. The API allows both in CORS and uses them in its own events |
 
 Values for the current assets:
 
@@ -80,7 +80,7 @@ Values for the current assets:
 | `NXV-TRN-001` | `training_kit` | `basic-leadership` |
 | `NXV-OFF-001` (paper) | empty | empty |
 
-An asset without `product_category` is not training or onboarding material, so it sends **no inventory events**. Its orders are still in Supabase. No current asset is a `certification`: the seed data of the next project has to add some.
+An asset without `product_category` is not training or onboarding material, so it sends **no inventory events**. Its orders are still in Supabase. No current asset is a `certification`: `uv run seed-materials` in `services/api` adds sample ones.
 
 ## 4. Catalogue
 
@@ -526,7 +526,7 @@ We capture `api_latency_recorded` because we need to know which endpoints are sl
 | `endpoint` | string | yes | API path as a pattern, such as `/inventory/products/{id}` |
 | `method` | `GET` / `POST` / `PUT` / `PATCH` / `DELETE` | yes | HTTP method |
 | `status` | integer | yes | HTTP status |
-| `duration_ms` | integer | yes | From request to full answer |
+| `duration_ms` | integer | yes | From the request until the answer starts to arrive |
 | `sample_rate` | number | yes | Share of calls recorded, to scale totals |
 
 #### `web_vital_recorded`
@@ -558,7 +558,7 @@ We capture `frontend_error_captured` because we need to know which errors users 
 | --- | --- | --- | --- |
 | `route` | string | yes | Page address as a pattern, without the part after `?` |
 | `error_name` | string | yes | Error class, such as `TypeError` |
-| `fingerprint` | string | yes | First 12 characters of the SHA-256 of the error name and the first stack line |
+| `fingerprint` | string | yes | Short code calculated from the error name and the file, line and column where it happened |
 | `source` | string | yes | File, line and column of the first stack line, without the domain |
 | `kind` | `error` / `unhandled_rejection` / `error_boundary` | yes | Where it was caught |
 
@@ -598,7 +598,7 @@ We capture `page_viewed` because we need to know which sections operators visit 
 
 We capture `telemetry_batch_dropped` because we need to know how much data is missing, which allows us to decide if a report can be trusted, and if the retry settings are enough.
 
-- **Fires when:** A batch is discarded after its last retry. Sent with the next batch that works.
+- **Fires when:** A batch is discarded after its last retry. Sent after the next batch that works, or when the page closes.
 - **Group:** opportunity. **Emitted by:** `backoffice`. **Delivery:** batch. **Level:** `warn`.
 - **Personal or sensitive data:** None.
 
@@ -661,7 +661,7 @@ Suggested alerts, to adjust after two weeks of real data:
 
 - Events wait in a queue in memory. It is sent every 10 seconds, or when it reaches 20 events.
 - When the tab is hidden or closed, what is left goes out with `navigator.sendBeacon`.
-- A failed batch is tried again 3 times, after 1, 2 and 4 seconds. Then it is discarded and `telemetry_batch_dropped` is added to the queue.
+- A failed batch is tried again 3 times, after 1, 2 and 4 seconds. Then it is discarded. `telemetry_batch_dropped` reports it after the next batch that works, or when the page closes.
 - Telemetry never blocks or breaks a screen. An error inside it is ignored.
 - Calls to the telemetry endpoint don't create `api_latency_recorded` or `api_request_failed`. Otherwise each batch would create the next one.
 
@@ -688,7 +688,7 @@ The mandatory events are never sampled or limited.
 4. **Addresses are sent as patterns, without the part after `?`.** `/reset-password?token=...` would send a working password reset link, and `/users/42` would name a user.
 5. **Error messages are replaced by a fingerprint**, because a message can include what a person typed.
 6. **Supplier rates are sent only as a percentage.** Unit costs of material are sent, because the BRIEFING asks for them. They are commercial data, so the table is for internal use only.
-7. **The allowlist is checked twice:** in the backoffice before queueing, and in the API before saving.
+7. **The allowlist is checked twice:** in the backoffice before queueing, and in the API before saving (this second check comes with the storage).
 
 ## 9. Risks and exclusions
 

@@ -14,7 +14,7 @@ from models import Asset, AssetEntry, AssetExit
 from schemas import (
     AssetCreate,
     AssetEntryCreate,
-    AssetEntryResponse,
+    AssetEntryCreated,
     AssetExitCreate,
     AssetExitResponse,
     AssetResponse,
@@ -82,14 +82,24 @@ def create_asset(db: Session, data: AssetCreate) -> AssetResponse:
     return _asset_out(asset, 0)
 
 
-def create_entry(db: Session, data: AssetEntryCreate, user_uuid: str) -> AssetEntryResponse:
+def _previous_unit_cost(db: Session, asset_id: int, supplier: str) -> float | None:
+    average = db.exec(
+        select(func.avg(AssetEntry.unit_cost))
+        .where(AssetEntry.asset_id == asset_id)
+        .where(func.lower(AssetEntry.supplier) == supplier.lower())
+    ).one()
+    return None if average is None else round(float(average), 4)
+
+
+def create_entry(db: Session, data: AssetEntryCreate, user_uuid: str) -> AssetEntryCreated:
     if db.get(Asset, data.asset_id) is None:
         raise _not_found(data.asset_id)
+    previous = _previous_unit_cost(db, data.asset_id, data.supplier)  # before adding this one
     entry = AssetEntry(**data.model_dump(mode="json"), user_uuid=user_uuid)
     db.add(entry)
     db.commit()
     db.refresh(entry)
-    return AssetEntryResponse(**entry.model_dump())
+    return AssetEntryCreated(**entry.model_dump(), previous_unit_cost=previous)
 
 
 def create_exit(db: Session, data: AssetExitCreate, user_uuid: str) -> AssetExitResponse:

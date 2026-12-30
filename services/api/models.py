@@ -10,7 +10,7 @@ The API never returns these classes. See schemas.py for what it returns.
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DDL, CheckConstraint, DateTime, event
+from sqlalchemy import DDL, CheckConstraint, DateTime, event, text
 from sqlmodel import Field, SQLModel
 
 
@@ -26,6 +26,10 @@ class Asset(SQLModel, table=True):
     sku: str = Field(unique=True, index=True)
     category: str
     office: str = Field(index=True)
+    # Added for telemetry (telemetry/nexova-BRIEFING.md). Empty = not training or onboarding material.
+    product_category: str | None = None
+    programme_id: str | None = None
+    minimum_stock: int = Field(default=5, sa_column_kwargs={"server_default": text("5")})
 
 
 class AssetEntry(SQLModel, table=True):
@@ -38,6 +42,7 @@ class AssetEntry(SQLModel, table=True):
     asset_id: int = Field(foreign_key="asset.id", index=True)
     quantity: int
     supplier: str
+    unit_cost: float | None = None  # in the currency of the office
     office: str
     created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
     user_uuid: str

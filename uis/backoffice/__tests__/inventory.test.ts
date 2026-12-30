@@ -1,11 +1,15 @@
 /** lib/inventory.ts: stock levels, form checks and requests. */
 import { setToken, TOKEN_KEY } from "@/lib/auth";
 import {
-  LOW_STOCK, assetLabel, checkEntry, checkExit, createEntry, createExit, getAsset, listAssets,
+  assetLabel, checkEntry, checkExit, createEntry, createExit, getAsset, listAssets,
   listCreators, listOrders, overStockWarning, parseQuantity, stockLevel, type AssetSummary,
 } from "@/lib/inventory";
 
 const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body }) as Response;
+const paper: AssetSummary = {
+  id: 5, name: "A4 paper ream", sku: "NXV-OFF-001", category: "office_supplies", office: "Valencia",
+  product_category: null, programme_id: null, minimum_stock: 20,
+};
 const calls = () => (global.fetch as jest.Mock).mock.calls;
 
 beforeEach(() => {
@@ -15,13 +19,12 @@ beforeEach(() => {
 });
 
 describe("stockLevel", () => {
-  test("happy: above the limit is healthy", () => {
-    expect(stockLevel({ category: "hardware", current_stock: LOW_STOCK.hardware + 1 })).toBe("healthy");
+  test("happy: at the minimum or above is healthy", () => {
+    expect(stockLevel({ minimum_stock: 5, current_stock: 5 })).toBe("healthy");
   });
-  test("edge: exactly at the limit is low, and zero is out", () => {
-    expect(stockLevel({ category: "office_supplies", current_stock: LOW_STOCK.office_supplies })).toBe("low");
-    expect(stockLevel({ category: "peripherals", current_stock: 1 })).toBe("low");
-    expect(stockLevel({ category: "hardware", current_stock: 0 })).toBe("out");
+  test("edge: one below the minimum is low, and zero is out", () => {
+    expect(stockLevel({ minimum_stock: 5, current_stock: 4 })).toBe("low");
+    expect(stockLevel({ minimum_stock: 5, current_stock: 0 })).toBe("out");
   });
 });
 
@@ -39,11 +42,11 @@ describe("quantity", () => {
 
 describe("form checks", () => {
   test("happy: complete forms have no errors", () => {
-    expect(checkEntry({ asset_id: "1", quantity: "2", supplier: "TechDistrib", office: "Miami" })).toEqual({});
+    expect(checkEntry({ asset_id: "1", quantity: "2", supplier: "TechDistrib", unit_cost: "12,5", office: "Miami" })).toEqual({});
     expect(checkExit({ asset_id: "1", quantity: "2", exit_type: "consumption", assigned_to: "", office: "Miami" })).toEqual({});
   });
   test("failure: every empty field gets a message", () => {
-    expect(Object.keys(checkEntry({ asset_id: "", quantity: "", supplier: " ", office: "" }))).toEqual(["asset_id", "quantity", "office", "supplier"]);
+    expect(Object.keys(checkEntry({ asset_id: "", quantity: "", supplier: " ", unit_cost: "", office: "" }))).toEqual(["asset_id", "quantity", "office", "supplier", "unit_cost"]);
     expect(checkExit({ asset_id: "", quantity: "", exit_type: "", assigned_to: "", office: "" }).exit_type).toBeTruthy();
   });
   test("edge: an allocation needs a person", () => {
@@ -56,8 +59,8 @@ describe("requests", () => {
   test("happy: every call sends the token", async () => {
     await Promise.all([
       listAssets(), getAsset(3), listOrders(),
-      createEntry({ asset_id: 1, quantity: 1, supplier: "X", office: "Miami" }),
-      createExit({ asset_id: 1, quantity: 1, exit_type: "consumption", assigned_to: null, office: "Miami" }),
+      createEntry({ asset_id: 1, quantity: 1, supplier: "X", unit_cost: 1, office: "Miami" }, paper),
+      createExit({ asset_id: 1, quantity: 1, exit_type: "consumption", assigned_to: null, office: "Miami" }, paper),
     ]);
     expect(calls().map(([url]) => new URL(url).pathname)).toEqual([
       "/inventory/products", "/inventory/products/3", "/inventory/orders", "/inventory/orders/inbound", "/inventory/orders/outbound",
@@ -68,7 +71,7 @@ describe("requests", () => {
   test("failure: a 400 keeps the API's own message", async () => {
     const detail = "Insufficient stock for asset 'USB-C Hub'. Available: 17, requested: 20.";
     (global.fetch as jest.Mock).mockResolvedValue(reply(400, { detail }));
-    await expect(createExit({ asset_id: 4, quantity: 20, exit_type: "consumption", assigned_to: null, office: "Miami" }))
+    await expect(createExit({ asset_id: 4, quantity: 20, exit_type: "consumption", assigned_to: null, office: "Miami" }, paper))
       .rejects.toMatchObject({ status: 400, message: detail });
   });
 
@@ -85,6 +88,5 @@ describe("requests", () => {
 });
 
 test("assetLabel tells apart assets with the same name", () => {
-  const asset: AssetSummary = { id: 1, name: "Laptop", sku: "NXV-IT-001", category: "hardware", office: "Valencia" };
-  expect(assetLabel(asset)).toBe("Laptop — NXV-IT-001 (Valencia)");
+  expect(assetLabel(paper)).toBe("A4 paper ream — NXV-OFF-001 (Valencia)");
 });

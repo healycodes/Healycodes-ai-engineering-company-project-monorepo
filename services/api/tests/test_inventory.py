@@ -87,7 +87,8 @@ def test_seeded_stock_is_entries_minus_exits(api):
         "NXV-IT-001": 13, "NXV-IT-002": 0, "NXV-PER-001": 0,
         "NXV-PER-002": 17, "NXV-OFF-001": 42, "NXV-TRN-001": 0,
     }
-    assert set(products[0]) == {"id", "name", "sku", "category", "office", "current_stock"}
+    assert set(products[0]) == {"id", "name", "sku", "category", "office", "current_stock",
+                                "product_category", "programme_id", "minimum_stock"}
 
 
 def test_seed_runs_only_once(api):
@@ -110,7 +111,7 @@ def test_stock_is_not_a_column(api):
     import database
 
     columns = {c["name"] for c in inspect(database.get_engine()).get_columns("asset")}
-    assert columns == {"id", "name", "sku", "category", "office"}
+    assert columns == {"id", "name", "sku", "category", "office", "product_category", "programme_id", "minimum_stock"}
 
 
 def test_stock_cannot_be_sent_or_edited(api, headers):
@@ -286,3 +287,57 @@ def test_unreachable_database_gives_503(client, monkeypatch):
     database.get_engine.cache_clear()
     assert res.status_code == 503
     assert "hidden" not in res.text
+
+
+# ----------------------------------------------------------------- fields added for telemetry
+
+def test_entry_reports_the_average_earlier_cost_of_that_supplier(api, headers):
+    asset = new_asset(api, headers)["id"]
+    first = inbound(api, headers, asset, 10, unit_cost=10).json()
+    assert (first["unit_cost"], first["previous_unit_cost"]) == (10, None)
+    inbound(api, headers, asset, 10, unit_cost=20)
+    inbound(api, headers, asset, 10, unit_cost=99, supplier="Someone else")
+    assert inbound(api, headers, asset, 5, unit_cost=18, supplier="OFFICE DEPOT MIAMI").json()["previous_unit_cost"] == 15
+
+
+def test_unit_cost_is_optional_but_never_negative(api, headers):
+    asset = new_asset(api, headers)["id"]
+    assert inbound(api, headers, asset, 1).json()["unit_cost"] is None
+    assert inbound(api, headers, asset, 1, unit_cost=-1).status_code == 422
+
+
+def test_tables_made_before_telemetry_are_upgraded_without_losing_rows(api, headers):
+    import database
+    from inventory.upgrade import add_missing_columns
+
+    engine = database.get_engine()
+    before = api.get("/inventory/products").json()
+    with engine.begin() as conn:  # back to the tables of the first version
+        for table, column in (("asset", "product_category"), ("asset", "programme_id"),
+                              ("asset", "minimum_stock"), ("asset_entry", "unit_cost")):
+            conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))
+    assert len(add_missing_columns(engine)) == 4
+    assert add_missing_columns(engine) == []
+    assert api.get("/inventory/products").json() == before
+    assert len(api.get("/inventory/orders", headers=headers).json()) == 7
+
+
+def test_sample_material_is_added_once(api):
+    from inventory.seed_materials import seed_materials
+
+    assert seed_materials() == 6
+    assert seed_materials() == 0
+    products = api.get("/inventory/products").json()
+    assert {p["product_category"] for p in products} == {"training_kit", "certification", "onboarding_equipment", None}
+    assert sum(p["current_stock"] < p["minimum_stock"] for p in products if p["sku"][4:7] in ("CRT", "ONB")) >= 2
+
+
+def test_sample_material_on_an_empty_database_also_loads_the_first_assets(api):
+    import database
+    from inventory.seed_materials import seed_materials
+
+    engine = database.get_engine()
+    SQLModel.metadata.drop_all(engine)
+    SQLModel.metadata.create_all(engine)
+    seed_materials()
+    assert len(api.get("/inventory/products").json()) == 12

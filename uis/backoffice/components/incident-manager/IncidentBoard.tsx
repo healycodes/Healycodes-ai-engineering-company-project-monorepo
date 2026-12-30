@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
+import { track } from "@/lib/telemetry";
 import {
   BRANCHES,
   BRANCH_LABELS,
@@ -30,6 +31,9 @@ const STATUS_TONE: Record<Status, "green" | "blue" | "slate" | "red"> = {
 
 const select =
   "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200";
+
+const hoursBetween = (from: string, to: string) =>
+  Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 36_000) / 100);
 
 function friendly(err: unknown): string {
   const e = err as { status?: number; message?: string };
@@ -83,6 +87,14 @@ export function IncidentBoard() {
     setRowState((s) => ({ ...s, [incident.id]: { busy: true } }));
     try {
       const saved = await changeStatus(incident.id, next);
+      track("incident_status_changed", {
+        incident_id: saved.id,
+        from_status: previous.status,
+        to_status: saved.status,
+        category: saved.category,
+        branch: saved.branch,
+        hours_in_previous_status: hoursBetween(previous.updated_at, saved.updated_at),
+      });
       setItems((list) => {
         const updated = list?.map((i) => (i.id === saved.id ? saved : i)) ?? null;
         // drop it if it no longer matches the status filter

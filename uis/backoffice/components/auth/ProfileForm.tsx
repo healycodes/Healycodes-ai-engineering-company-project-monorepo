@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Card";
+import { useFormTelemetry } from "@/components/telemetry/useFormTelemetry";
 import { ApiError, updateMyProfile } from "@/lib/auth";
 import { Field, FormAlert } from "./AuthCard";
 import { useSession } from "./SessionProvider";
@@ -19,9 +20,12 @@ export function ProfileForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const telemetry = useFormTelemetry("profile");
 
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setValues((v) => ({ ...v, [key]: e.target.value }));
+    const next = { ...values, [key]: e.target.value };
+    setValues(next);
+    telemetry.changed(Object.values(next).filter(Boolean).length);
     setStatus(null);
   };
 
@@ -31,10 +35,14 @@ export function ProfileForm() {
     setErrors({});
     try {
       const profile = await updateMyProfile(values);
+      telemetry.saved();
       setMe({ ...me, profile });
       setStatus({ kind: "ok", text: "Profile saved." });
     } catch (e) {
-      if (e instanceof ApiError) setErrors(e.fields);
+      if (e instanceof ApiError) {
+        telemetry.failed(Object.keys(e.fields), "api");
+        setErrors(e.fields);
+      }
       setStatus({ kind: "error", text: (e as Error).message });
     } finally {
       setBusy(false);

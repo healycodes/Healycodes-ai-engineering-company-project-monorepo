@@ -6,16 +6,17 @@ Users come from TinyDB (get_current_user), everything else from Supabase (get_db
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from sqlmodel import Session
 
 from auth.dependencies import get_current_user
 from database import get_db
 from inventory import service
+from models import Asset
 from schemas import (
     AssetCreate,
     AssetEntryCreate,
-    AssetEntryResponse,
+    AssetEntryCreated,
     AssetExitCreate,
     AssetExitResponse,
     AssetResponse,
@@ -23,6 +24,7 @@ from schemas import (
     Office,
     OutboundOrder,
 )
+from telemetry import events
 from users.models import User
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
@@ -47,13 +49,23 @@ def get_product(asset_id: int, db: Session = Depends(get_db)) -> AssetResponse:
     return service.get_asset(db, asset_id)
 
 
-@router.post("/orders/inbound", response_model=AssetEntryResponse, status_code=status.HTTP_201_CREATED,
+@router.api_route("/products/{asset_id}", methods=["PUT", "PATCH", "DELETE"], include_in_schema=False)
+def reject_direct_edit(asset_id: int, request: Request, body: object = Body(None), db: Session = Depends(get_db)):
+    """Assets can't be edited: stock only changes with orders. The attempt is recorded."""
+    asset = db.get(Asset, asset_id)
+    wanted = body.get("current_stock") if isinstance(body, dict) else None
+    events.direct_stock_edit_rejected(request, status=405, quantity=wanted, asset=asset)
+    raise HTTPException(status.HTTP_405_METHOD_NOT_ALLOWED, headers={"Allow": "GET"},
+                        detail="Stock can't be edited directly. Register an entry or an exit instead.")
+
+
+@router.post("/orders/inbound", response_model=AssetEntryCreated, status_code=status.HTTP_201_CREATED,
              summary="Register a delivery (adds stock)")
 def create_inbound(
     body: AssetEntryCreate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> AssetEntryResponse:
+) -> AssetEntryCreated:
     return service.create_entry(db, body, user.uuid)
 
 

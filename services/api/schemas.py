@@ -123,6 +123,14 @@ class Office(str, Enum):
     MIAMI = "Miami"
 
 
+class ProductCategory(str, Enum):
+    """Material categories of the telemetry BRIEFING."""
+
+    TRAINING_KIT = "training_kit"
+    CERTIFICATION = "certification"
+    ONBOARDING_EQUIPMENT = "onboarding_equipment"
+
+
 class ExitType(str, Enum):
     ALLOCATION = "allocation"
     CONSUMPTION = "consumption"
@@ -138,12 +146,17 @@ class AssetCreate(InventoryRequest):
     sku: str = Field(..., min_length=1, max_length=40, examples=["NXV-PER-003"])
     category: AssetCategory = Field(..., examples=["peripherals"])
     office: Office = Field(..., examples=["Valencia"])
+    product_category: ProductCategory | None = Field(None, examples=["onboarding_equipment"])
+    programme_id: str | None = Field(None, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=60, examples=["onboarding"])
+    minimum_stock: int = Field(5, ge=1, le=1_000_000, examples=[5])
 
 
 class AssetEntryCreate(InventoryRequest):
     asset_id: int = Field(..., gt=0, examples=[1])
     quantity: int = Field(..., gt=0, le=1_000_000, examples=[10])
     supplier: str = Field(..., min_length=1, max_length=120, examples=["TechDistrib Valencia S.L."])
+    unit_cost: float | None = Field(None, ge=0, le=1_000_000, allow_inf_nan=False, examples=[12.5],
+                                    description="Cost of one unit: EUR in Valencia, USD in Miami")
     office: Office = Field(..., examples=["Valencia"])
 
 
@@ -171,6 +184,9 @@ class AssetSummary(BaseModel):
     sku: str
     category: AssetCategory
     office: Office
+    product_category: ProductCategory | None
+    programme_id: str | None
+    minimum_stock: int
 
 
 class AssetResponse(AssetSummary):
@@ -182,9 +198,15 @@ class AssetEntryResponse(BaseModel):
     asset_id: int
     quantity: int
     supplier: str
+    unit_cost: float | None
     office: Office
     created_at: datetime
     user_uuid: str
+
+
+class AssetEntryCreated(AssetEntryResponse):
+    previous_unit_cost: float | None = Field(
+        None, description="Average cost of the earlier entries of this asset from this supplier")
 
 
 class AssetExitResponse(BaseModel):

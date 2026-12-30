@@ -17,8 +17,9 @@ from sqlalchemy.exc import OperationalError
 from config import get_settings
 from database import create_tables, inventory_configured, suppliers_table
 import errors
-from routers import inventory
+from routers import inventory, telemetry
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
+from telemetry import events as telemetry_events
 
 log = logging.getLogger("nexova.api")
 
@@ -65,8 +66,12 @@ app.add_middleware(
     allow_origins=[o.strip() for o in allowed_origins if o.strip()],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
+    # navigator.sendBeacon always sends in "credentials" mode. Login uses a header, never cookies.
+    allow_credentials=True,
     expose_headers=["Content-Disposition"],
 )
+
+app.middleware("http")(telemetry_events.watch_requests)
 
 app.include_router(auth.router)
 app.include_router(users.router)
@@ -76,6 +81,7 @@ app.include_router(incident_manager.router)
 errors.install(app)
 app.include_router(suppliers.router)
 app.include_router(inventory.router)
+app.include_router(telemetry.router)
 
 
 @app.get("/api/v1/system/health", tags=["system"])

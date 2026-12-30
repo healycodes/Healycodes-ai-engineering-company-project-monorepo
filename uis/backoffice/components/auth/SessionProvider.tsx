@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { getMe, getToken, onAuthChange, sendToLogin, type Me } from "@/lib/auth";
+import { setTelemetryUser } from "@/lib/telemetry";
 
 interface Session {
   me: Me;
@@ -33,7 +34,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      setMe(await getMe());
+      const user = await getMe();
+      setTelemetryUser(user.uuid);
+      setMe(user);
       setError(null);
     } catch (e) {
       setError((e as Error).message); // 401s already redirected inside authFetch

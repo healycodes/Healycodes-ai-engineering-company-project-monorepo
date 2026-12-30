@@ -2388,7 +2388,7 @@
             },
             "duration_ms": {
               "type": "integer",
-              "description": "From request to full answer",
+              "description": "From the request until the answer starts to arrive",
               "minimum": 0
             },
             "sample_rate": {
@@ -2605,7 +2605,7 @@
             },
             "fingerprint": {
               "type": "string",
-              "description": "First 12 characters of the SHA-256 of the error name and the first stack line",
+              "description": "Short code calculated from the error name and the file, line and column where it happened",
               "pattern": "^[0-9a-f]{12}$"
             },
             "source": {
@@ -2859,7 +2859,7 @@
     },
     "telemetry_batch_dropped": {
       "title": "telemetry_batch_dropped",
-      "description": "Fires when: A batch is discarded after its last retry. Sent with the next batch that works",
+      "description": "Fires when: A batch is discarded after its last retry. Sent after the next batch that works, or when the page closes",
       "type": "object",
       "additionalProperties": false,
       "required": [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   filterCandidatesByAvailability, filterCandidatesBySeniority, filterCandidatesBySkills, filterCandidatesByStatus,
   findCandidateByEmail, findCandidateById, sortByMultipleFields, sortCandidatesByExperience, sortCandidatesBySalary,
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Source } from "@/components/ui/Source";
 import { formatSalary } from "@/lib/format";
+import { track } from "@/lib/telemetry";
 
 const statuses: CandidateStatus[] = ["Active", "In process", "Hired", "Inactive"];
 const seniorities: SeniorityLevel[] = ["Junior", "Semi-Senior", "Senior", "Lead", "Executive"];
@@ -67,6 +68,21 @@ export function CandidateExplorer({ candidates }: { candidates: Candidate[] }) {
     }
     return { rows: result, applied: used };
   }, [candidates, lookup, status, seniority, availability, skills, sort]);
+
+  const filtersUsed = [
+    lookup.trim() && (lookup.includes("@") ? "email" : "id"),
+    status && "status", seniority && "seniority", availability.length > 0 && "availability",
+    skills.trim() && "skills", sort !== "none" && "sort",
+  ].filter(Boolean).join(",");
+
+  useEffect(() => {
+    if (!filtersUsed) return;
+    // Waits until the person stops changing filters. Sends which ones, never what was typed.
+    const timer = setTimeout(() => {
+      track("candidate_search_performed", { filters_used: filtersUsed.split(","), results_count: rows.length });
+    }, 1_000);
+    return () => clearTimeout(timer);
+  }, [filtersUsed, rows]);
 
   const toggleAvailability = (value: AvailabilityStatus) =>
     setAvailability((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]));
