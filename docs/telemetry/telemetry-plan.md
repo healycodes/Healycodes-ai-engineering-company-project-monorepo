@@ -165,6 +165,7 @@ Every event has these eight fields, all required. The code that calls `track()` 
 - `tags` holds the `properties`, plus `eventId`, `sessionId`, `userId`, `requestId` and `schemaVersion`. None of the allowlists use those five names, so they can't collide.
 - `level` and `value` follow this table. `message` stays empty.
 - `id` is the `eventId`. A batch that is sent twice is saved once.
+- What it looks like: [events](./screenshots/telemetry-events-table.png) and [tags](./screenshots/telemetry-events-tags.png).
 
 | Event | `level` | `value` |
 | --- | --- | --- |
