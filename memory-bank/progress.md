@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/containerization`: ticket #infra-40. `docker compose up` runs the website, backoffice and API with hot reloading; `docker-compose.prod.yml` runs the same images in production on the VPS.
+Branch `feature/sales-forecast-model`: monthly revenue forecast for Finance, trained on 2016–2023 and checked on 2024–2025.
 
 ## Done
 
@@ -27,6 +27,7 @@ Branch `feature/containerization`: ticket #infra-40. `docker compose up` runs th
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
+| Sales forecast: Random Forest with lag, rolling and calendar features, 3.0% average error on 2024–2025, expected range, MSE/PSI/Gini/K2 report, 14 tests | `scripts/train_sales_forecast.py`, `tests/pipelines/`, `docs/sales-forecasting.md` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
@@ -45,6 +46,7 @@ Branch `feature/containerization`: ticket #infra-40. `docker compose up` runs th
 
 ## Known issues
 
+- The sales dataset only has `consolidated` rows, so changes in the business-line mix cannot be measured.
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
@@ -65,6 +67,7 @@ Branch `feature/containerization`: ticket #infra-40. `docker compose up` runs th
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-29 | `feature/sales-forecast-model` | Revenue forecast script, 14 tests in `tests/pipelines/`, root `pyproject.toml`, dataset, charts and `docs/sales-forecasting.md` |
 | 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |
 | 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
 | 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |

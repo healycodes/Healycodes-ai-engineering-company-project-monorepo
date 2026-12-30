@@ -1,6 +1,6 @@
 # Tech Context
 
-Last updated: 2026-12-22
+Last updated: 2026-12-29
 
 The technology in use, the decisions already made, the technical constraints, and the exact commands to check each part of the repo. Where code goes is in [`systemPatterns.md`](./systemPatterns.md).
 
@@ -15,10 +15,11 @@ The technology in use, the decisions already made, the technical constraints, an
 | Backend API | `services/api/` | Python 3.10+, FastAPI, uvicorn, `uv` for dependencies, pytest | Port 8000. JWT auth (python-jose, bcrypt via libpass), incident analysis endpoints and the TinyDB supplier directory (JSON file data/suppliers.json inside the service, created by `uv run seed`, git-ignored). Run `uv run uvicorn main:app --reload --port 8000` |
 | Incident analysis package | `packages/shared/python/` | Python, standard library only | Validation and metrics shared by `scripts/analyze.py` and `services/api` (installed there as an editable path dependency); `manager.py` holds the incident manager's allowed values, lifecycle and CSV mapping, used by the API and `scripts/seed_incidents.py` |
 | Incident analysis script | `scripts/analyze.py` | Python, standard library only | `python analyze.py incidents-nexova.csv` |
+| Sales forecast | `scripts/train_sales_forecast.py` | Python 3.12+, scikit-learn, pandas, matplotlib, statsmodels | Random Forest on `data/raw/nexova_sales.csv`. Dependencies in the root `pyproject.toml` and `uv.lock` |
 | Agent template | `agents/_template/` | Python | Template only |
 | Product skill examples | `skills/data-analysis/` | Python (pandas) | Template example |
 
-There is no root `package.json`, no workspace runner (each app installs on its own and links `packages/shared` with a `file:` dependency), a root `docker-compose.yml` for development (see `docs/containerization.md`), no CI and no root test suite yet. The root `package-lock.json` is an empty leftover with no matching `package.json`.
+There is no root `package.json`, no workspace runner (each app installs on its own and links `packages/shared` with a `file:` dependency), a root `docker-compose.yml` for development (see `docs/containerization.md`), no CI. The root `pyproject.toml` (`uv`) covers data and machine learning scripts, tested in `tests/pipelines/`. `services/api` keeps its own. The root `package-lock.json` is an empty leftover with no matching `package.json`.
 
 ## Decisions made
 
@@ -31,6 +32,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Passwords are never stripped and are limited to 72 bytes (bcrypt's limit), not only 72 characters. Backoffice helpers are tested with Jest (`npm test` in `uis/backoffice`); `packages/shared` keeps `node:test` | `TESTING.md` |
 | Docker: one `ui` container (website + backoffice, Node 22 Alpine, `uis/start.sh`) and one `api` container (Python 3.13, `uv pip install -r services/requirements.txt`, generated with `uv export`). Compose builds from the repo root so images include `packages/shared`. The backoffice reaches the API by service name through a Next.js rewrite (`/backend` → `API_INTERNAL_URL=http://api:8000`). `docker-compose.prod.yml` is the VPS override | `docs/containerization.md` |
 | Supplier directory uses TinyDB (JSON file) until the ORM/Postgres project; models validated with Pydantic before anything is stored | `supplier-directory/nexova-BRIEFING.md`, `services/api/README.md` |
+| Sales forecast: Random Forest, not XGBoost (84 training rows, easy to explain). Money features are divided by the average of the previous 12 months, and same-month contract columns are never used because they reveal the revenue | `docs/sales-forecasting.md` |
 | Company briefing is `BRIEFING.md` at the root. `CONTEXT.md` only points to it | `BRIEFING.md`, `CONTEXT.md` |
 | Backend: one FastAPI app at `services/api/` (planned), layered and split by department domain, routes under `/api/v1` | `ARCHITECTURE_PROPOSAL.md`, `systemPatterns.md` |
 | Rejected for now: microservices, serverless and server-rendered MVC for the backend (team of six, no monitoring yet) | `ARCHITECTURE_PROPOSAL.md` |
@@ -60,6 +62,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
 | `services/api/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `docker-compose*.yml`, `uis/Dockerfile`, `services/Dockerfile`, `uis/start.sh` | `cp .env.example .env` (set `JWT_SECRET_KEY`), `docker compose up --build`, then open http://localhost:3000, http://localhost:3001 and http://localhost:3001/backend/api/health; edit a file and confirm it reloads |
+| `scripts/train_sales_forecast.py`, `tests/pipelines/**`, root `pyproject.toml` | `uv sync && uv run pytest && uv run python scripts/train_sales_forecast.py` |
 | `scripts/analyze.py` | `cd scripts && echo n \| python analyze.py incidents-nexova.csv` must print 100 / 96 / 4 and average 3.84 |
 
 Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. On 2026-12-16 the website and backoffice pass lint, typecheck and build, and `packages/shared` passes its 6 tests.
