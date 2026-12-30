@@ -40,7 +40,7 @@ Flower is on http://localhost:5555. It has no login, so Docker opens it only to 
 
 ## What was moved to the queue
 
-`POST /reporting/pipeline-runs`, the weekly pipeline. It is the slowest operation of the API: between 5 and 25 seconds, against less than 1 for the rest. It already answered `202`, but it ran inside the API's process, so a restart of the API lost it.
+`POST /reporting/pipeline-runs`, the weekly pipeline. It is the slowest operation of the API: between 5 and 25 seconds. The next one, the technical report, takes about 2 and is cached. It already answered `202`, but it ran inside the API's process, so a restart of the API lost it.
 
 ```bash
 POST /reporting/pipeline-runs   ->  202 {"task_id": "…", "run_id": "…", "status": "pending"}
