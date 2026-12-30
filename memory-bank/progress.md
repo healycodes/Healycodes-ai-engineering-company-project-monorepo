@@ -32,6 +32,7 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
+| Sales forecast: Random Forest with lag, rolling and calendar features, 3.0% average error on 2024–2025, expected range, MSE/PSI/Gini/K2 report, 14 tests | `scripts/train_sales_forecast.py`, `tests/pipelines/`, `docs/sales-forecasting.md` |
 | Error handling: tracker API client maps statuses to readable messages and never forwards 5xx bodies; error and 404 pages on the tracker and the website; contact form error alert and focus; `pandas_clean.py` exits 1 on bad input | `uis/talent-pipeline-tracker/`, `uis/website/app/`, `skills/data-analysis/scripts/` |
 
 ## In progress elsewhere
@@ -50,6 +51,7 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 
 ## Known issues
 
+- The sales dataset only has `consolidated` rows, so changes in the business-line mix cannot be measured.
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
@@ -74,6 +76,7 @@ Branch `feature/telemetry-capture`: the backoffice and the API send the telemetr
 | 2026-12-30 | `feature/telemetry-plan` | `docs/telemetry/`: telemetry plan and event schemas |
 | 2026-12-30 | `feature/inventory-backoffice` | Four inventory views in the backoffice, `lib/inventory.ts`, 18 new Jest tests (55 total) |
 | 2026-12-29 | `feature/inventory-backend` | Inventory API with SQLModel on Supabase, permanent `uuid` for users, supplier schemas moved to `schemas.py`, 31 new tests (266 total) |
+| 2026-12-29 | `feature/sales-forecast-model` | Revenue forecast script, 14 tests in `tests/pipelines/`, root `pyproject.toml`, dataset, charts and `docs/sales-forecasting.md` |
 | 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |
 | 2026-12-29 | `feature/bullet-proof-tests` | Per-endpoint auth test modules, `TESTING.md`, pytest-cov, Jest in the backoffice; passwords kept exactly as typed and limited to 72 bytes |
 | 2026-12-29 | `feature/incident-manager` | Centralized incident manager (API, seed script, backoffice pages), shared Python package moved to `packages/shared/python`, 23 new tests (124 total) |

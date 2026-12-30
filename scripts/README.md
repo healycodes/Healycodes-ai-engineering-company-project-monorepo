@@ -20,4 +20,15 @@ Customer emails are never printed or exported. Invalid records are listed by `ti
 
 The logic lives in [`packages/shared/python`](../packages/shared/python) and is shared with `services/api`.
 
+## `train_sales_forecast.py` — monthly revenue forecast
+
+Trains a Random Forest on 2016–2023 revenue and checks it on 2024–2025. Writes the metrics and charts to `data/eval/` and the predictions to `data/process/`. Results and decisions: [`docs/sales-forecasting.md`](../docs/sales-forecasting.md).
+
+```bash
+uv sync
+uv run python scripts/train_sales_forecast.py
+```
+
+Run it from the repository root. Needs [uv](https://docs.astral.sh/uv/) and Python 3.12+.
+
 > _Spanish version: [README.es.md](./README.es.md)._
