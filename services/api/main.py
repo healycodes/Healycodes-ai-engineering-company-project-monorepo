@@ -18,7 +18,8 @@ from config import get_settings
 from database import create_tables, inventory_configured, suppliers_table
 import errors
 from reporting.router import router as reporting_router
-from routers import inventory, knowledge, rfp, tasks, telemetry
+from routers import agent, inventory, knowledge, rfp, tasks, telemetry
+from agent.runs import get_agent
 from rfp.stream import Listener
 from routes import auth, incident_manager, incidents, profiles, suppliers, users
 from telemetry import events as telemetry_events
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
 
         seed()
     start_inventory(with_seed)
+    get_agent()  # builds and checks the graph: a mistake in it stops the API here, not in front of a person
     app.state.rfp_listener = Listener()
     yield
     await app.state.rfp_listener.close()
@@ -89,6 +91,7 @@ app.include_router(telemetry.router)
 app.include_router(reporting_router)
 app.include_router(tasks.router)
 app.include_router(knowledge.router)
+app.include_router(agent.router)
 app.include_router(rfp.router)
 
 

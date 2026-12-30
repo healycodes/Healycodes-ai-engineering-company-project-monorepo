@@ -58,6 +58,7 @@ services/api/
     telemetry.py     POST /telemetry/events and GET /telemetry/report
     knowledge.py     POST /knowledge/query. The logic is in data/pipelines/rag.py
     rfp.py           RFP tickets and their live notifications. The logic is in rfp/
+    agent.py         Questions to the support agent and its traces. The graph is in agent/
   inventory/
     service.py       Stock rules and queries
     seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
@@ -457,6 +458,10 @@ One module per endpoint, each split into `TestHappyPath`, `TestEdgeCases` and `T
 `POST /knowledge/query` needs a login. `{"question": "..."}` (3 to 500 characters) answers `{"answer": "..."}`, written by a model from the company's documents. `503` if the AI service or Qdrant is not available, or if the model can't write a reliable answer.
 
 It needs `LLM_API_KEY` and Qdrant, with the documents loaded once. How to do it, and every decision: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+
+## Support agent
+
+`POST /agent/query` asks the support agent, a LangGraph graph over the knowledge base. It answers `{"answer", "outcome", "run_id"}`, and `GET /agent/runs/{run_id}` shows each step of that run. An empty question gets a `422`. How it works: [`docs/support-agent`](../../docs/support-agent/README.md).
 
 ## Proposal requests (RFP)
 

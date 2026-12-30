@@ -17,7 +17,7 @@ test("happy: sends the question and returns the answer", async () => {
   answer(200, { answer: " It starts at 6,200 USD. " });
   await expect(askKnowledgeBase(" How much? ")).resolves.toBe("It starts at 6,200 USD.");
   const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
-  expect(url).toMatch(/\/knowledge\/query$/);
+  expect(url).toMatch(/\/agent\/query$/);
   expect(init.method).toBe("POST");
   expect(JSON.parse(init.body)).toEqual({ question: "How much?" });
 });

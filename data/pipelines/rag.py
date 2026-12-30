@@ -12,6 +12,8 @@ import logging
 import os
 import re
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from openai import OpenAIError
@@ -98,10 +100,17 @@ def generate_answer(question: str, context: list[dict]) -> str:
     raise Unavailable("The assistant could not write a reliable answer. Please ask it in another way.")
 
 
-def query(question: str) -> str:
-    """Answer a question about Nexova from its documents."""
+@contextmanager
+def friendly_errors() -> Iterator[None]:
+    """Turn a failure of Qdrant or of the AI service into Unavailable, with a message for the person."""
     try:
-        return generate_answer(question, retrieve(question, min_score=MIN_SCORE))
+        yield
     except (OpenAIError, QdrantException, ApiException, NotConfigured, ConnectionError) as error:
         log.error("Knowledge base unavailable: %s", type(error).__name__)
         raise Unavailable("The assistant is not available right now. Please try again in a moment.") from error
+
+
+def query(question: str) -> str:
+    """Answer a question about Nexova from its documents."""
+    with friendly_errors():
+        return generate_answer(question, retrieve(question, min_score=MIN_SCORE))

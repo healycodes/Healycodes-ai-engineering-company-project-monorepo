@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/sse-notifications`, on top of `feature/rag-knowledge-base`: live notifications of new proposal requests.
+Branch `feature/langgraph-agent-base`, on top of `feature/sse-notifications`: the knowledge base assistant as a LangGraph agent.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/sse-notifications`, on top of `feature/rag-knowledge-base`: live
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Support agent, part 1: LangGraph graph over the knowledge base, with checkpoints, traces in SQLite and evals over recorded traces. The Sales assistant page uses it | `services/api/agent/`, `services/api/routers/agent.py`, `tests/pipelines/test_agent_*.py`, `docs/support-agent/` |
 | Live notifications (Milestone 10, part 1): RFP tickets in Supabase, SSE stream through Redis, recovery with `Last-Event-ID`, and a panel on the dashboard | `services/api/rfp/`, `services/api/routers/rfp.py`, `uis/backoffice/lib/rfp.ts`, `docs/rfp-notifications/` |
 | Knowledge base (Milestone 7): four company documents in Qdrant, search with a minimum score, answers in the voice of sales, `POST /knowledge/query` and the Sales assistant page. Recall@3 of 100% on 16 questions | `data/process/rag.py`, `data/pipelines/rag.py`, `services/api/routers/knowledge.py`, `uis/backoffice/app/(app)/knowledge/`, `docs/rag/rag-design.md` |
 | Task queue (DEV-55): Redis, Celery worker and Flower in Docker, the pipeline started by the API runs in the worker, retries, dead letter queue, `GET /tasks/{task_id}` | `services/celery_app.py`, `services/tasks.py`, `services/dead_letters.py`, `services/api/task_queue.py`, `docs/async-tasks/README.md` |
@@ -61,7 +62,7 @@ Branch `feature/sse-notifications`, on top of `feature/rag-knowledge-base`: live
 ## Known issues
 
 - RFP tickets are registered with their data filled in. The agents that read the PDF (Milestone 9) don't exist yet, and must use `register_ticket()`.
-- The knowledge base answers were tried with a small local model. They still have to be checked with the gateway's model and a real key.
+- The knowledge base answers and the recorded traces of the agent come from a small local model. They still have to be checked with the gateway's model and a real key.
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
@@ -82,6 +83,7 @@ Branch `feature/sse-notifications`, on top of `feature/rag-knowledge-base`: live
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/langgraph-agent-base` | Agent graph, `/agent` endpoints, 16 graph tests, 9 API tests, 12 evals |
 | 2026-12-30 | `feature/sse-notifications` | Tables `rfp` and `rfp_ticket`, three `/rfp` endpoints, live panel on the dashboard, 22 API tests and 13 Jest tests |
 | 2026-12-30 | `feature/rag-knowledge-base` | Qdrant in Docker, indexing, search and answers, endpoint, page with dark mode, 27 tests without services, retrieval evaluation |
 | 2026-12-30 | `feature/async-tasks` | Redis, Celery worker, dead letter queue and Flower. Added `celery`, `redis` and `flower` |

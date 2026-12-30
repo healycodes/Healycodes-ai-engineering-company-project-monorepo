@@ -1,4 +1,4 @@
-/** Client for POST /knowledge/query in services/api. */
+/** Client for POST /agent/query in services/api: the support agent, which answers from Nexova's documents. */
 import { authJson } from "./auth";
 
 export const MAX_QUESTION = 500; // the same limit as the API
@@ -12,7 +12,7 @@ export function questionProblem(question: string): string | null {
 
 /** The answer, never empty: an empty one would look like the assistant had nothing to say. */
 export async function askKnowledgeBase(question: string): Promise<string> {
-  const { answer } = await authJson<{ answer: string }>("/knowledge/query", {
+  const { answer } = await authJson<{ answer: string }>("/agent/query", {
     method: "POST",
     body: JSON.stringify({ question: question.trim() }),
   });
