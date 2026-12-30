@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/async-tasks`, on top of `feature/nightly-export`: task queue with Redis and Celery.
+Branch `feature/rag-knowledge-base`, on top of `feature/async-tasks`: knowledge base and sales assistant.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/async-tasks`, on top of `feature/nightly-export`: task queue wit
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Knowledge base (Milestone 7): four company documents in Qdrant, search with a minimum score, answers in the voice of sales, `POST /knowledge/query` and the Sales assistant page. Recall@3 of 100% on 16 questions | `data/process/rag.py`, `data/pipelines/rag.py`, `services/api/routers/knowledge.py`, `uis/backoffice/app/(app)/knowledge/`, `docs/rag/rag-design.md` |
 | Task queue (DEV-55): Redis, Celery worker and Flower in Docker, the pipeline started by the API runs in the worker, retries, dead letter queue, `GET /tasks/{task_id}` | `services/celery_app.py`, `services/tasks.py`, `services/dead_letters.py`, `services/api/task_queue.py`, `docs/async-tasks/README.md` |
 | Nightly job (DEV-53): backup of the day's telemetry to CSV, start of the pipeline, status and lock in `job_runs`, crontab installer | `scripts/nightly_export.py`, `services/job_runner/`, `tests/scripts/` |
 | Pipeline part 3 of 3: four subflows, 35 unit tests of the KPIs, and the Weekly performance dashboard | `data/pipelines/pipeline.py`, `tests/pipelines/test_pipeline.py`, `uis/backoffice/app/(app)/reporting/` |
@@ -58,6 +59,7 @@ Branch `feature/async-tasks`, on top of `feature/nightly-export`: task queue wit
 
 ## Known issues
 
+- The knowledge base answers were tried with a small local model. They still have to be checked with the gateway's model and a real key.
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
 - The website contact form validates input but does not send it anywhere.
 - Milestone 2 scoring gives full skill points (40/40) to a candidate missing a required skill when they match at least half the required skills and both preferred skills, because preferred points can fill the cap. The backoffice breakdown makes this visible. Whether to change the rule is a team decision; the current tests expect it.
@@ -78,6 +80,7 @@ Branch `feature/async-tasks`, on top of `feature/nightly-export`: task queue wit
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/rag-knowledge-base` | Qdrant in Docker, indexing, search and answers, endpoint, page with dark mode, 27 tests without services, retrieval evaluation |
 | 2026-12-30 | `feature/async-tasks` | Redis, Celery worker, dead letter queue and Flower. Added `celery`, `redis` and `flower` |
 | 2026-12-30 | `feature/nightly-export` | Nightly export script, `job_runs` table, crontab installer and 19 tests |
 | 2026-12-30 | `feature/pipeline-subflows` | Pipeline split into subflows, `tests/pipelines/`, and the `/reporting` page |

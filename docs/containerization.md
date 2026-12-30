@@ -6,6 +6,7 @@ Ticket #infra-40. One command starts the whole platform for development, with th
 | --- | --- | --- |
 | `ui` | Public website (`uis/website`) and backoffice (`uis/backoffice`), Node 22 Alpine | 3000 and 3001 |
 | `api` | FastAPI (`services/api`), Python 3.13, dependencies from `services/requirements.txt` installed with `uv` | 8000 |
+| `qdrant` | Vector database of the knowledge base ([`rag`](./rag/rag-design.md)). Only open to your machine | 6333 |
 | `redis` | Task queue. Only open to your machine | 6379 |
 | `worker` | Celery worker, the same image as `api` ([`async-tasks`](./async-tasks/README.md)) | |
 | `flower` | Monitoring of the queue, only in development | 5555 |

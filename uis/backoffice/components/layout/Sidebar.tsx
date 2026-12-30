@@ -7,6 +7,7 @@ import { logout } from "@/lib/auth";
 
 const nav = [
   { href: "/", label: "Dashboard", hint: "Pipeline KPIs" },
+  { href: "/knowledge", label: "Sales assistant", hint: "Prices, times, objections" },
   { href: "/candidates", label: "Candidates", hint: "Filter, sort, search" },
   { href: "/matching", label: "Vacancy matching", hint: "Ranked shortlists" },
   { href: "/checks", label: "Data checks", hint: "Validation rules" },

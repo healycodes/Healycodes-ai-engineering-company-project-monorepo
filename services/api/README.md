@@ -56,6 +56,7 @@ services/api/
   routers/
     inventory.py     Inventory endpoints
     telemetry.py     POST /telemetry/events and GET /telemetry/report
+    knowledge.py     POST /knowledge/query. The logic is in data/pipelines/rag.py
   inventory/
     service.py       Stock rules and queries
     seed.py          Loads the BRIEFING assets and orders: `uv run seed-inventory`
@@ -449,3 +450,9 @@ uv run pytest --cov    # with coverage (99% on the authentication module)
 ```
 
 One module per endpoint, each split into `TestHappyPath`, `TestEdgeCases` and `TestFailureModes`. The test plan, coverage results and the bugs the tests found are in [`TESTING.md`](../../TESTING.md).
+
+## Knowledge base
+
+`POST /knowledge/query` needs a login. `{"question": "..."}` (3 to 500 characters) answers `{"answer": "..."}`, written by a model from the company's documents. `503` if the AI service or Qdrant is not available, or if the model can't write a reliable answer.
+
+It needs `LLM_API_KEY` and Qdrant, with the documents loaded once. How to do it, and every decision: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).

@@ -25,6 +25,8 @@ COPY services/celery_app.py services/tasks.py services/dead_letters.py services/
 # The pipelines behind /reporting.
 COPY data/pipelines /repo/data/pipelines
 COPY data/process /repo/data/process
+# The documents of the knowledge base (see data/process/rag.py).
+COPY docs/company-knowledge-base /repo/docs/company-knowledge-base
 # The seed script and its synthetic CSV, to load the incident history inside the container.
 COPY scripts/seed_incidents.py scripts/incidents-nexova.csv /repo/scripts/
 

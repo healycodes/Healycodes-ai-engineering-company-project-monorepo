@@ -9,6 +9,7 @@
 !packages/shared/python/
 !data/pipelines/
 !data/process/
+!docs/company-knowledge-base/
 !scripts/seed_incidents.py
 !scripts/incidents-nexova.csv
 **/__pycache__
