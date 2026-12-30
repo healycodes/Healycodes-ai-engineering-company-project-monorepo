@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/inventory-backoffice`: the inventory screens in the backoffice (Milestone 5, second part).
+Branch `feature/telemetry-plan`: design of the telemetry events. No code yet.
 
 ## Done
 
@@ -27,6 +27,7 @@ Branch `feature/inventory-backoffice`: the inventory screens in the backoffice (
 | Centralized incident manager: one model for client, branch and internal incidents, lifecycle rules, `POST`/`GET /api/incidents` with filters, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary`, `400` field errors and a generic `500`; idempotent seed of the history (96 incidents); backoffice list, filters, inline status and summary, and the register form | `services/api/incidents/`, `scripts/seed_incidents.py`, `packages/shared/python/incident_analyzer/manager.py`, `uis/backoffice/app/(app)/incident-manager/` |
 | Test suite (AUTH-088): 235 pytest tests, one module per auth endpoint with happy/edge/failure groups, 99% coverage on the auth module; 37 Jest tests for backoffice helpers (90% of lines). Fixed: passwords were stripped of spaces at registration, and passwords over 72 bytes crashed bcrypt with a 500 | `TESTING.md`, `services/api/tests/`, `uis/backoffice/__tests__/` |
 | Containerization (#infra-40): `ui` and `api` containers on the `nexova-net` network, settings from a root `.env`, hot reload in development, production override for the VPS | `docker-compose.yml`, `docker-compose.prod.yml`, `uis/Dockerfile`, `services/Dockerfile`, `docs/containerization.md` |
+| Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (limits per category in `LOW_STOCK`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
 | Coding-agent setup: memory bank, agent rules, workflow skill | `memory-bank/`, `AGENTS.md`, `.agents/` |
@@ -38,6 +39,7 @@ Branch `feature/inventory-backoffice`: the inventory screens in the backoffice (
 
 ## Next steps
 
+1. Before instrumenting telemetry, close the gaps in section 3 of `docs/telemetry/telemetry-plan.md`: `product_category`, `programme_id`, `unit_cost` and `minimum_stock` don't exist in the inventory yet.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
@@ -67,6 +69,7 @@ Branch `feature/inventory-backoffice`: the inventory screens in the backoffice (
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/telemetry-plan` | `docs/telemetry/`: telemetry plan and event schemas |
 | 2026-12-30 | `feature/inventory-backoffice` | Four inventory views in the backoffice, `lib/inventory.ts`, 18 new Jest tests (55 total) |
 | 2026-12-29 | `feature/inventory-backend` | Inventory API with SQLModel on Supabase, permanent `uuid` for users, supplier schemas moved to `schemas.py`, 31 new tests (266 total) |
 | 2026-12-29 | `feature/containerization` | Dockerfiles for `uis/` and `services/`, `docker-compose.yml` and a production override, root `.env.example`, backoffice `/backend` rewrite to the API by service name |

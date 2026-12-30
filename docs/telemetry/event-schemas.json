@@ -1,0 +1,2948 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://nexova.example/telemetry/event-schemas.json",
+  "title": "Nexova telemetry events",
+  "description": "One schema per event. Properties outside the allowlist are rejected (additionalProperties: false). Keys that start with x- are information for the team and do not affect validation. Explained in telemetry-plan.md.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/inbound_order_created"
+    },
+    {
+      "$ref": "#/definitions/outbound_order_created"
+    },
+    {
+      "$ref": "#/definitions/stock_threshold_triggered"
+    },
+    {
+      "$ref": "#/definitions/direct_stock_edit_rejected"
+    },
+    {
+      "$ref": "#/definitions/kit_cost_variance_detected"
+    },
+    {
+      "$ref": "#/definitions/outbound_order_rejected"
+    },
+    {
+      "$ref": "#/definitions/form_validation_failed"
+    },
+    {
+      "$ref": "#/definitions/form_abandoned"
+    },
+    {
+      "$ref": "#/definitions/supplier_rate_changed"
+    },
+    {
+      "$ref": "#/definitions/supplier_status_changed"
+    },
+    {
+      "$ref": "#/definitions/incident_status_changed"
+    },
+    {
+      "$ref": "#/definitions/incident_file_analyzed"
+    },
+    {
+      "$ref": "#/definitions/candidate_search_performed"
+    },
+    {
+      "$ref": "#/definitions/user_login_succeeded"
+    },
+    {
+      "$ref": "#/definitions/user_login_failed"
+    },
+    {
+      "$ref": "#/definitions/session_expired"
+    },
+    {
+      "$ref": "#/definitions/user_registered"
+    },
+    {
+      "$ref": "#/definitions/password_reset_requested"
+    },
+    {
+      "$ref": "#/definitions/password_reset_failed"
+    },
+    {
+      "$ref": "#/definitions/permission_denied"
+    },
+    {
+      "$ref": "#/definitions/api_latency_recorded"
+    },
+    {
+      "$ref": "#/definitions/web_vital_recorded"
+    },
+    {
+      "$ref": "#/definitions/frontend_error_captured"
+    },
+    {
+      "$ref": "#/definitions/api_request_failed"
+    },
+    {
+      "$ref": "#/definitions/page_viewed"
+    },
+    {
+      "$ref": "#/definitions/telemetry_batch_dropped"
+    }
+  ],
+  "definitions": {
+    "eventId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "UUID created when the event happens. A retry keeps it, so duplicates can be removed."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+      "description": "When it happened, ISO 8601 in UTC. Not when it was sent."
+    },
+    "sessionId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        {
+          "const": "api-direct"
+        }
+      ],
+      "description": "UUID of the backoffice tab session. api-direct when the API was called without the backoffice."
+    },
+    "userId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        {
+          "const": "anonymous"
+        }
+      ],
+      "description": "uuid of the TinyDB user. anonymous before login."
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "UUID of the user action. The same value travels to the API in X-Request-ID."
+    },
+    "inbound_order_created": {
+      "title": "inbound_order_created",
+      "description": "Fires when: POST /inventory/orders/inbound returns 201",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "inbound_order_created"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "order_id",
+            "unit_cost"
+          ],
+          "properties": {
+            "office": {
+              "type": "string",
+              "enum": [
+                "valencia",
+                "miami"
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": "string",
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": "string",
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Units received",
+              "minimum": 1
+            },
+            "currency": {
+              "type": "string",
+              "enum": [
+                "EUR",
+                "USD"
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "order_id": {
+              "type": "integer",
+              "description": "asset_entry.id, to look up the supplier in Supabase",
+              "minimum": 1
+            },
+            "unit_cost": {
+              "type": "number",
+              "description": "Cost of one unit, in currency",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "inbound_order_created",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "valencia",
+            "product_id": 6,
+            "product_category": "training_kit",
+            "programme_id": "basic-leadership",
+            "quantity": 40,
+            "currency": "EUR",
+            "order_id": 5,
+            "unit_cost": 12.5
+          }
+        }
+      ],
+      "x-group": "mandatory",
+      "x-category": "inventory",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "quantity",
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "order_id",
+        "unit_cost"
+      ]
+    },
+    "outbound_order_created": {
+      "title": "outbound_order_created",
+      "description": "Fires when: POST /inventory/orders/outbound returns 201",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "outbound_order_created"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "order_id",
+            "exit_type"
+          ],
+          "properties": {
+            "office": {
+              "type": "string",
+              "enum": [
+                "valencia",
+                "miami"
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": "string",
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": "string",
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Units delivered",
+              "minimum": 1
+            },
+            "currency": {
+              "type": "string",
+              "enum": [
+                "EUR",
+                "USD"
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "order_id": {
+              "type": "integer",
+              "description": "asset_exit.id",
+              "minimum": 1
+            },
+            "exit_type": {
+              "type": "string",
+              "enum": [
+                "allocation",
+                "consumption"
+              ],
+              "description": "Why the units left"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "outbound_order_created",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "miami",
+            "product_id": 4,
+            "product_category": "onboarding_equipment",
+            "programme_id": "onboarding",
+            "quantity": 2,
+            "currency": "USD",
+            "order_id": 4,
+            "exit_type": "allocation"
+          }
+        }
+      ],
+      "x-group": "mandatory",
+      "x-category": "inventory",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "quantity",
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "order_id",
+        "exit_type"
+      ]
+    },
+    "stock_threshold_triggered": {
+      "title": "stock_threshold_triggered",
+      "description": "Fires when: After an outbound order: stock before was at or above minimum_stock, and stock now is below it",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "stock_threshold_triggered"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "minimum_stock"
+          ],
+          "properties": {
+            "office": {
+              "type": "string",
+              "enum": [
+                "valencia",
+                "miami"
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": "string",
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": "string",
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Units left after the order",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "enum": [
+                "EUR",
+                "USD"
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "minimum_stock": {
+              "type": "integer",
+              "description": "Configured minimum of the asset at that moment",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "stock_threshold_triggered",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "miami",
+            "product_id": 4,
+            "product_category": "onboarding_equipment",
+            "programme_id": "onboarding",
+            "quantity": 4,
+            "currency": "USD",
+            "minimum_stock": 5
+          }
+        }
+      ],
+      "x-group": "mandatory",
+      "x-category": "inventory",
+      "x-source": "backoffice",
+      "x-delivery": "stream",
+      "x-level": "warn",
+      "x-value": "quantity",
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "minimum_stock"
+      ]
+    },
+    "direct_stock_edit_rejected": {
+      "title": "direct_stock_edit_rejected",
+      "description": "Fires when: The API refuses a stock change outside an order: PUT, PATCH or DELETE on /inventory/products/{id} (405), or current_stock sent to POST /inventory/products (422)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "direct_stock_edit_rejected"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "method",
+            "status"
+          ],
+          "properties": {
+            "office": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "valencia",
+                "miami",
+                null
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment",
+                null
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Stock value the user tried to set"
+            },
+            "currency": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "EUR",
+                "USD",
+                null
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "HTTP method"
+            },
+            "status": {
+              "type": "integer",
+              "enum": [
+                405,
+                422
+              ],
+              "description": "Status returned"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "direct_stock_edit_rejected",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "valencia",
+            "product_id": 1,
+            "product_category": "onboarding_equipment",
+            "programme_id": "onboarding",
+            "quantity": 99,
+            "currency": "EUR",
+            "method": "PATCH",
+            "status": 405
+          }
+        }
+      ],
+      "x-group": "mandatory",
+      "x-category": "inventory",
+      "x-source": "api",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": null,
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "method",
+        "status"
+      ]
+    },
+    "kit_cost_variance_detected": {
+      "title": "kit_cost_variance_detected",
+      "description": "Fires when: After an inbound order: unit_cost differs by more than 10% from the average of earlier entries of the same asset and supplier. Never on the first entry",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "kit_cost_variance_detected"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "order_id",
+            "unit_cost",
+            "previous_unit_cost",
+            "variance_pct"
+          ],
+          "properties": {
+            "office": {
+              "type": "string",
+              "enum": [
+                "valencia",
+                "miami"
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": "string",
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": "string",
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Units received",
+              "minimum": 1
+            },
+            "currency": {
+              "type": "string",
+              "enum": [
+                "EUR",
+                "USD"
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "order_id": {
+              "type": "integer",
+              "description": "asset_entry.id",
+              "minimum": 1
+            },
+            "unit_cost": {
+              "type": "number",
+              "description": "Cost of one unit in this order",
+              "minimum": 0
+            },
+            "previous_unit_cost": {
+              "type": "number",
+              "description": "Average cost of the earlier entries",
+              "minimum": 0
+            },
+            "variance_pct": {
+              "type": "number",
+              "description": "Change in %, positive when the price went up"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "kit_cost_variance_detected",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "valencia",
+            "product_id": 6,
+            "product_category": "training_kit",
+            "programme_id": "basic-leadership",
+            "quantity": 40,
+            "currency": "EUR",
+            "order_id": 6,
+            "unit_cost": 15,
+            "previous_unit_cost": 12.5,
+            "variance_pct": 20
+          }
+        }
+      ],
+      "x-group": "mandatory",
+      "x-category": "inventory",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": "variance_pct",
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "order_id",
+        "unit_cost",
+        "previous_unit_cost",
+        "variance_pct"
+      ]
+    },
+    "outbound_order_rejected": {
+      "title": "outbound_order_rejected",
+      "description": "Fires when: POST /inventory/orders/outbound returns 400 (insufficient stock)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "outbound_order_rejected"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "office",
+            "product_id",
+            "product_category",
+            "programme_id",
+            "quantity",
+            "currency",
+            "available",
+            "warning_shown"
+          ],
+          "properties": {
+            "office": {
+              "type": "string",
+              "enum": [
+                "valencia",
+                "miami"
+              ],
+              "description": "Office of the asset, in lowercase"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Asset id in Supabase (asset.id)",
+              "minimum": 1
+            },
+            "product_category": {
+              "type": "string",
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "description": "Material category from the BRIEFING"
+            },
+            "programme_id": {
+              "type": "string",
+              "description": "Programme or area the material belongs to",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 60
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Units requested",
+              "minimum": 1
+            },
+            "currency": {
+              "type": "string",
+              "enum": [
+                "EUR",
+                "USD"
+              ],
+              "description": "Currency of the office: EUR for Valencia, USD for Miami. Never converted"
+            },
+            "available": {
+              "type": "integer",
+              "description": "Units available, according to the API",
+              "minimum": 0
+            },
+            "warning_shown": {
+              "type": "boolean",
+              "description": "True if the form was already showing the over-stock warning"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "outbound_order_rejected",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "office": "miami",
+            "product_id": 4,
+            "product_category": "onboarding_equipment",
+            "programme_id": "onboarding",
+            "quantity": 20,
+            "currency": "USD",
+            "available": 17,
+            "warning_shown": true
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "inventory",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": "quantity",
+      "x-allowlist": [
+        "office",
+        "product_id",
+        "product_category",
+        "programme_id",
+        "quantity",
+        "currency",
+        "available",
+        "warning_shown"
+      ]
+    },
+    "form_validation_failed": {
+      "title": "form_validation_failed",
+      "description": "Fires when: The user submits a form and at least one field has an error, from the browser or a 422",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "form_validation_failed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "form",
+            "fields",
+            "error_source"
+          ],
+          "properties": {
+            "form": {
+              "type": "string",
+              "enum": [
+                "inbound_order",
+                "outbound_order",
+                "incident",
+                "supplier",
+                "register",
+                "profile"
+              ],
+              "description": "Which form"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]+$",
+                "maxLength": 40
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "uniqueItems": true,
+              "description": "Names of the fields with an error"
+            },
+            "error_source": {
+              "type": "string",
+              "enum": [
+                "browser",
+                "api"
+              ],
+              "description": "Who found the error"
+            },
+            "product_id": {
+              "type": "integer",
+              "description": "Selected asset, in the two order forms",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "form_validation_failed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "form": "outbound_order",
+            "fields": [
+              "quantity"
+            ],
+            "error_source": "browser",
+            "product_id": 4
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "forms",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "form",
+        "fields",
+        "error_source",
+        "product_id"
+      ]
+    },
+    "form_abandoned": {
+      "title": "form_abandoned",
+      "description": "Fires when: The user changed at least one field and left the page without a successful submit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "form_abandoned"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "form",
+            "fields_completed",
+            "seconds_open",
+            "had_error"
+          ],
+          "properties": {
+            "form": {
+              "type": "string",
+              "enum": [
+                "inbound_order",
+                "outbound_order",
+                "incident",
+                "supplier",
+                "register",
+                "profile"
+              ],
+              "description": "Which form"
+            },
+            "fields_completed": {
+              "type": "integer",
+              "description": "Fields with a value on leaving",
+              "minimum": 0
+            },
+            "seconds_open": {
+              "type": "integer",
+              "description": "Seconds since the first change",
+              "minimum": 0
+            },
+            "had_error": {
+              "type": "boolean",
+              "description": "True if an error was visible on leaving"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "form_abandoned",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "form": "outbound_order",
+            "fields_completed": 2,
+            "seconds_open": 48,
+            "had_error": true
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "forms",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "seconds_open",
+      "x-allowlist": [
+        "form",
+        "fields_completed",
+        "seconds_open",
+        "had_error"
+      ]
+    },
+    "supplier_rate_changed": {
+      "title": "supplier_rate_changed",
+      "description": "Fires when: PATCH /suppliers/{id}/rate returns 200",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "supplier_rate_changed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "supplier_id",
+            "change_pct"
+          ],
+          "properties": {
+            "supplier_id": {
+              "type": "integer",
+              "description": "Id in the supplier directory",
+              "minimum": 1
+            },
+            "change_pct": {
+              "type": "number",
+              "description": "Change in %, positive when the rate went up"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "supplier_rate_changed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "supplier_id": 3,
+            "change_pct": 8.5
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "suppliers",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "change_pct",
+      "x-allowlist": [
+        "supplier_id",
+        "change_pct"
+      ]
+    },
+    "supplier_status_changed": {
+      "title": "supplier_status_changed",
+      "description": "Fires when: PATCH /suppliers/{id}/status returns 200",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "supplier_status_changed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "supplier_id",
+            "new_status"
+          ],
+          "properties": {
+            "supplier_id": {
+              "type": "integer",
+              "description": "Id in the supplier directory",
+              "minimum": 1
+            },
+            "new_status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "suspended"
+              ],
+              "description": "Status after the change"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "supplier_status_changed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "supplier_id": 3,
+            "new_status": "suspended"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "suppliers",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "supplier_id",
+        "new_status"
+      ]
+    },
+    "incident_status_changed": {
+      "title": "incident_status_changed",
+      "description": "Fires when: PATCH /api/incidents/{id}/status returns 200",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "incident_status_changed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "incident_id",
+            "from_status",
+            "to_status",
+            "category",
+            "branch",
+            "hours_in_previous_status"
+          ],
+          "properties": {
+            "incident_id": {
+              "type": "integer",
+              "description": "Incident id",
+              "minimum": 1
+            },
+            "from_status": {
+              "type": "string",
+              "enum": [
+                "open",
+                "in_progress"
+              ],
+              "description": "Status before"
+            },
+            "to_status": {
+              "type": "string",
+              "enum": [
+                "in_progress",
+                "resolved",
+                "discarded"
+              ],
+              "description": "Status after"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "technical_failure",
+                "process_error",
+                "client_complaint",
+                "candidate_issue",
+                "staff_issue",
+                "sla_breach",
+                "data_quality",
+                "other"
+              ],
+              "description": "Incident category"
+            },
+            "branch": {
+              "type": "string",
+              "enum": [
+                "central",
+                "valencia_operations",
+                "miami_office",
+                "remote"
+              ],
+              "description": "Office of the incident"
+            },
+            "hours_in_previous_status": {
+              "type": "number",
+              "description": "Hours since the previous change",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "incident_status_changed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "incident_id": 12,
+            "from_status": "open",
+            "to_status": "in_progress",
+            "category": "sla_breach",
+            "branch": "miami_office",
+            "hours_in_previous_status": 5.5
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "incidents",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "hours_in_previous_status",
+      "x-allowlist": [
+        "incident_id",
+        "from_status",
+        "to_status",
+        "category",
+        "branch",
+        "hours_in_previous_status"
+      ]
+    },
+    "incident_file_analyzed": {
+      "title": "incident_file_analyzed",
+      "description": "Fires when: POST /api/incidents/analyze finishes, with or without success",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "incident_file_analyzed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcome",
+            "total_records",
+            "invalid_records",
+            "duration_ms"
+          ],
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "analyzed",
+                "rejected"
+              ],
+              "description": "Result"
+            },
+            "total_records": {
+              "type": "integer",
+              "description": "Rows in the file. 0 if rejected",
+              "minimum": 0
+            },
+            "invalid_records": {
+              "type": "integer",
+              "description": "Rows with at least one broken rule",
+              "minimum": 0
+            },
+            "duration_ms": {
+              "type": "integer",
+              "description": "Time until the answer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "incident_file_analyzed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "outcome": "analyzed",
+            "total_records": 1200,
+            "invalid_records": 37,
+            "duration_ms": 840
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "incidents",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "invalid_records",
+      "x-allowlist": [
+        "outcome",
+        "total_records",
+        "invalid_records",
+        "duration_ms"
+      ]
+    },
+    "candidate_search_performed": {
+      "title": "candidate_search_performed",
+      "description": "Fires when: The candidate list settles after a filter, lookup or sort changes",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "candidate_search_performed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "filters_used",
+            "results_count"
+          ],
+          "properties": {
+            "filters_used": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "email",
+                  "status",
+                  "seniority",
+                  "availability",
+                  "skills",
+                  "sort"
+                ]
+              },
+              "uniqueItems": true,
+              "description": "Filters with a value. Names only"
+            },
+            "results_count": {
+              "type": "integer",
+              "description": "Candidates shown",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "candidate_search_performed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "filters_used": [
+              "seniority",
+              "skills"
+            ],
+            "results_count": 0
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "candidates",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "results_count",
+      "x-allowlist": [
+        "filters_used",
+        "results_count"
+      ]
+    },
+    "user_login_succeeded": {
+      "title": "user_login_succeeded",
+      "description": "Fires when: POST /auth/login returns 200",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "user_login_succeeded"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "after_expiry"
+          ],
+          "properties": {
+            "after_expiry": {
+              "type": "boolean",
+              "description": "True if the previous session had expired"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "user_login_succeeded",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "after_expiry": false
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "after_expiry"
+      ]
+    },
+    "user_login_failed": {
+      "title": "user_login_failed",
+      "description": "Fires when: POST /auth/login fails, or does not answer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "user_login_failed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "attempt"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "invalid_credentials",
+                "account_disabled",
+                "invalid_format",
+                "network_error",
+                "server_error"
+              ],
+              "description": "Why it failed"
+            },
+            "attempt": {
+              "type": "integer",
+              "description": "Failed attempts in this tab since the last success",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "anonymous",
+          "event_type": "user_login_failed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "reason": "invalid_credentials",
+            "attempt": 3
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "stream",
+      "x-level": "warn",
+      "x-value": null,
+      "x-allowlist": [
+        "reason",
+        "attempt"
+      ]
+    },
+    "session_expired": {
+      "title": "session_expired",
+      "description": "Fires when: A request returns 401 and the user is sent to /login",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "session_expired"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route",
+            "had_unsaved_form"
+          ],
+          "properties": {
+            "route": {
+              "type": "string",
+              "description": "Page address as a pattern, without the part after ?",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "had_unsaved_form": {
+              "type": "boolean",
+              "description": "True if a form had changes that were lost"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "session_expired",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "route": "/inventory/orders/inbound",
+            "had_unsaved_form": true
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "route",
+        "had_unsaved_form"
+      ]
+    },
+    "user_registered": {
+      "title": "user_registered",
+      "description": "Fires when: POST /users returns 201",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "user_registered"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_completed"
+          ],
+          "properties": {
+            "profile_completed": {
+              "type": "boolean",
+              "description": "True if name, phone and address were filled in"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "anonymous",
+          "event_type": "user_registered",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "profile_completed": false
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "profile_completed"
+      ]
+    },
+    "password_reset_requested": {
+      "title": "password_reset_requested",
+      "description": "Fires when: POST /auth/forgot-password returns 200",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "password_reset_requested"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "anonymous",
+          "event_type": "password_reset_requested",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {}
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": []
+    },
+    "password_reset_failed": {
+      "title": "password_reset_failed",
+      "description": "Fires when: POST /auth/reset-password returns 400",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "password_reset_failed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "expired",
+                "already_used",
+                "invalid"
+              ],
+              "description": "Why it failed"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "anonymous",
+          "event_type": "password_reset_failed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "reason": "expired"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": null,
+      "x-allowlist": [
+        "reason"
+      ]
+    },
+    "permission_denied": {
+      "title": "permission_denied",
+      "description": "Fires when: The API returns 403 to a logged-in user",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "permission_denied"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "method"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "description": "API path as a pattern, such as /inventory/products/{id}",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "HTTP method"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "permission_denied",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "endpoint": "/users/{id}",
+            "method": "PUT"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "authentication",
+      "x-source": "api",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": null,
+      "x-allowlist": [
+        "endpoint",
+        "method"
+      ]
+    },
+    "api_latency_recorded": {
+      "title": "api_latency_recorded",
+      "description": "Fires when: The backoffice gets an answer from the API. Sampled, see section 7",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "api_latency_recorded"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "method",
+            "status",
+            "duration_ms",
+            "sample_rate"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "description": "API path as a pattern, such as /inventory/products/{id}",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "HTTP method"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status",
+              "minimum": 100,
+              "maximum": 599
+            },
+            "duration_ms": {
+              "type": "integer",
+              "description": "From request to full answer",
+              "minimum": 0
+            },
+            "sample_rate": {
+              "type": "number",
+              "description": "Share of calls recorded, to scale totals",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "api_latency_recorded",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "endpoint": "/inventory/products",
+            "method": "GET",
+            "status": 200,
+            "duration_ms": 182,
+            "sample_rate": 0.1
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "performance",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "duration_ms",
+      "x-allowlist": [
+        "endpoint",
+        "method",
+        "status",
+        "duration_ms",
+        "sample_rate"
+      ]
+    },
+    "web_vital_recorded": {
+      "title": "web_vital_recorded",
+      "description": "Fires when: Next.js reports a Web Vital for a page",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "web_vital_recorded"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route",
+            "metric",
+            "value",
+            "rating"
+          ],
+          "properties": {
+            "route": {
+              "type": "string",
+              "description": "Page address as a pattern, without the part after ?",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "metric": {
+              "type": "string",
+              "enum": [
+                "LCP",
+                "INP",
+                "CLS",
+                "TTFB",
+                "FCP"
+              ],
+              "description": "Web Vital"
+            },
+            "value": {
+              "type": "number",
+              "description": "Milliseconds, except CLS, which has no unit",
+              "minimum": 0
+            },
+            "rating": {
+              "type": "string",
+              "enum": [
+                "good",
+                "needs-improvement",
+                "poor"
+              ],
+              "description": "Google's rating"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "web_vital_recorded",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "route": "/inventory/products",
+            "metric": "LCP",
+            "value": 1840,
+            "rating": "good"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "performance",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": "value",
+      "x-allowlist": [
+        "route",
+        "metric",
+        "value",
+        "rating"
+      ]
+    },
+    "frontend_error_captured": {
+      "title": "frontend_error_captured",
+      "description": "Fires when: window.onerror, unhandledrejection, or an error boundary",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "frontend_error_captured"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route",
+            "error_name",
+            "fingerprint",
+            "source",
+            "kind"
+          ],
+          "properties": {
+            "route": {
+              "type": "string",
+              "description": "Page address as a pattern, without the part after ?",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "error_name": {
+              "type": "string",
+              "description": "Error class, such as TypeError",
+              "pattern": "^[A-Za-z]+$",
+              "maxLength": 60
+            },
+            "fingerprint": {
+              "type": "string",
+              "description": "First 12 characters of the SHA-256 of the error name and the first stack line",
+              "pattern": "^[0-9a-f]{12}$"
+            },
+            "source": {
+              "type": "string",
+              "description": "File, line and column of the first stack line, without the domain",
+              "maxLength": 160
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "error",
+                "unhandled_rejection",
+                "error_boundary"
+              ],
+              "description": "Where it was caught"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "frontend_error_captured",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "route": "/suppliers",
+            "error_name": "TypeError",
+            "fingerprint": "9f2c4e1a7b30",
+            "source": "SupplierDirectory.tsx:214:18",
+            "kind": "error"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "errors",
+      "x-source": "backoffice",
+      "x-delivery": "stream",
+      "x-level": "error",
+      "x-value": null,
+      "x-allowlist": [
+        "route",
+        "error_name",
+        "fingerprint",
+        "source",
+        "kind"
+      ]
+    },
+    "api_request_failed": {
+      "title": "api_request_failed",
+      "description": "Fires when: A request gets a 5xx, or no answer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "api_request_failed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "method",
+            "status",
+            "duration_ms"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "description": "API path as a pattern, such as /inventory/products/{id}",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "HTTP method"
+            },
+            "status": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "HTTP status. null if there was no answer",
+              "minimum": 500,
+              "maximum": 599
+            },
+            "duration_ms": {
+              "type": "integer",
+              "description": "Time until it failed",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "api_request_failed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "endpoint": "/inventory/orders/outbound",
+            "method": "POST",
+            "status": 503,
+            "duration_ms": 5012
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "errors",
+      "x-source": "backoffice",
+      "x-delivery": "stream",
+      "x-level": "error",
+      "x-value": null,
+      "x-allowlist": [
+        "endpoint",
+        "method",
+        "status",
+        "duration_ms"
+      ]
+    },
+    "page_viewed": {
+      "title": "page_viewed",
+      "description": "Fires when: The route changes inside the backoffice, or a page loads",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "page_viewed"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route",
+            "previous_route"
+          ],
+          "properties": {
+            "route": {
+              "type": "string",
+              "description": "Page address as a pattern, without the part after ?",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            },
+            "previous_route": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Page address as a pattern, without the part after ?",
+              "pattern": "^/[A-Za-z0-9/_{}-]*$",
+              "maxLength": 120
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "route": "/inventory/orders",
+            "previous_route": "/inventory/products"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "navigation",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "info",
+      "x-value": null,
+      "x-allowlist": [
+        "route",
+        "previous_route"
+      ]
+    },
+    "telemetry_batch_dropped": {
+      "title": "telemetry_batch_dropped",
+      "description": "Fires when: A batch is discarded after its last retry. Sent with the next batch that works",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "$ref": "#/definitions/eventId"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/sessionId"
+        },
+        "userId": {
+          "$ref": "#/definitions/userId"
+        },
+        "event_type": {
+          "const": "telemetry_batch_dropped"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/schemaVersion"
+        },
+        "requestId": {
+          "$ref": "#/definitions/requestId"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events_lost",
+            "reason"
+          ],
+          "properties": {
+            "events_lost": {
+              "type": "integer",
+              "description": "Events in the discarded batch",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "network_error",
+                "http_error"
+              ],
+              "description": "Last failure"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "eventId": "3f1c9a52-7f0e-4d5b-9c44-0a6f3a1e8b21",
+          "timestamp": "2026-12-30T14:05:09.214Z",
+          "sessionId": "b7e0c2d4-11aa-4c3e-8f57-6d2b9e40c7f3",
+          "userId": "5c7e7173-7192-520c-90f7-cc3c2596d92a",
+          "event_type": "telemetry_batch_dropped",
+          "schemaVersion": "1.0.0",
+          "requestId": "e2a5d0b8-6c1f-4f7a-a3de-94b1c07f5e60",
+          "properties": {
+            "events_lost": 14,
+            "reason": "network_error"
+          }
+        }
+      ],
+      "x-group": "opportunity",
+      "x-category": "telemetry",
+      "x-source": "backoffice",
+      "x-delivery": "batch",
+      "x-level": "warn",
+      "x-value": "events_lost",
+      "x-allowlist": [
+        "events_lost",
+        "reason"
+      ]
+    }
+  }
+}
