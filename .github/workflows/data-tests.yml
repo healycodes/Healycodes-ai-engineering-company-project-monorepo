@@ -1,0 +1,27 @@
+name: Data tests
+
+on:
+  pull_request:
+    paths:
+      - "data/raw/nexova_sales.csv"
+      - "scripts/*sales_forecast.py"
+      - "tests/pipelines/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/data-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sales-forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install uv
+      - run: uv sync --locked
+      - run: uv run pytest

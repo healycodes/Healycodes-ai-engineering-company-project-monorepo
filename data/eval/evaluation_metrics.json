@@ -1,0 +1,218 @@
+{
+  "average_month_usd": 800233,
+  "full_training": {
+    "in_sample": {
+      "mae": 13631,
+      "rmse": 15994,
+      "bias": 358
+    },
+    "out_of_bag": {
+      "mae": 25274,
+      "rmse": 29577,
+      "bias": 1300
+    }
+  },
+  "folds": [
+    {
+      "year": 2019,
+      "train_months": 24,
+      "train_mae": 19531,
+      "validation_mae": 34653,
+      "train_rmse": 27794,
+      "validation_rmse": 48228,
+      "validation_bias": -2056,
+      "last_year_rmse": 60082
+    },
+    {
+      "year": 2020,
+      "train_months": 36,
+      "train_mae": 15621,
+      "validation_mae": 27118,
+      "train_rmse": 20031,
+      "validation_rmse": 35683,
+      "validation_bias": 8658,
+      "last_year_rmse": 38106
+    },
+    {
+      "year": 2021,
+      "train_months": 48,
+      "train_mae": 13697,
+      "validation_mae": 33234,
+      "train_rmse": 16556,
+      "validation_rmse": 36763,
+      "validation_bias": -7192,
+      "last_year_rmse": 65692
+    },
+    {
+      "year": 2022,
+      "train_months": 60,
+      "train_mae": 14559,
+      "validation_mae": 30707,
+      "train_rmse": 16969,
+      "validation_rmse": 32985,
+      "validation_bias": 20299,
+      "last_year_rmse": 34251
+    },
+    {
+      "year": 2023,
+      "train_months": 72,
+      "train_mae": 14221,
+      "validation_mae": 24586,
+      "train_rmse": 16690,
+      "validation_rmse": 29363,
+      "validation_bias": -12704,
+      "last_year_rmse": 72249
+    }
+  ],
+  "same_month_last_year_rmse": {
+    "mean": 54076,
+    "std": 16951
+  },
+  "year_ahead_rmse": {
+    "mean": 43214,
+    "std": 7599
+  },
+  "options": {
+    "current": {
+      "train_mae": {
+        "mean": 15526,
+        "std": 2347
+      },
+      "validation_mae": {
+        "mean": 30060,
+        "std": 4190
+      },
+      "train_rmse": {
+        "mean": 19608,
+        "std": 4796
+      },
+      "validation_rmse": {
+        "mean": 36604,
+        "std": 7098
+      },
+      "validation_to_train_rmse": 1.87
+    },
+    "shallow_trees": {
+      "train_mae": {
+        "mean": 18423,
+        "std": 1190
+      },
+      "validation_mae": {
+        "mean": 28340,
+        "std": 4981
+      },
+      "train_rmse": {
+        "mean": 22118,
+        "std": 2056
+      },
+      "validation_rmse": {
+        "mean": 33549,
+        "std": 6440
+      },
+      "validation_to_train_rmse": 1.52
+    },
+    "fewer_features": {
+      "train_mae": {
+        "mean": 17210,
+        "std": 2459
+      },
+      "validation_mae": {
+        "mean": 28150,
+        "std": 4458
+      },
+      "train_rmse": {
+        "mean": 21183,
+        "std": 4241
+      },
+      "validation_rmse": {
+        "mean": 33692,
+        "std": 5453
+      },
+      "validation_to_train_rmse": 1.59
+    },
+    "shallow_trees_and_fewer_features": {
+      "train_mae": {
+        "mean": 20428,
+        "std": 1081
+      },
+      "validation_mae": {
+        "mean": 28415,
+        "std": 5095
+      },
+      "train_rmse": {
+        "mean": 24301,
+        "std": 2125
+      },
+      "validation_rmse": {
+        "mean": 33188,
+        "std": 5359
+      },
+      "validation_to_train_rmse": 1.37
+    }
+  },
+  "learning_curve": [
+    {
+      "train_months": 12,
+      "train_mae": 33397,
+      "validation_mae": 53521,
+      "train_rmse": 46720,
+      "validation_rmse": 67082
+    },
+    {
+      "train_months": 18,
+      "train_mae": 30040,
+      "validation_mae": 44961,
+      "train_rmse": 41268,
+      "validation_rmse": 53770
+    },
+    {
+      "train_months": 24,
+      "train_mae": 21897,
+      "validation_mae": 36265,
+      "train_rmse": 29543,
+      "validation_rmse": 44143
+    },
+    {
+      "train_months": 30,
+      "train_mae": 19475,
+      "validation_mae": 33695,
+      "train_rmse": 26224,
+      "validation_rmse": 38790
+    },
+    {
+      "train_months": 36,
+      "train_mae": 17284,
+      "validation_mae": 33183,
+      "train_rmse": 21442,
+      "validation_rmse": 37649
+    },
+    {
+      "train_months": 42,
+      "train_mae": 16824,
+      "validation_mae": 29730,
+      "train_rmse": 20320,
+      "validation_rmse": 33816
+    },
+    {
+      "train_months": 48,
+      "train_mae": 15663,
+      "validation_mae": 28724,
+      "train_rmse": 18922,
+      "validation_rmse": 32606
+    },
+    {
+      "train_months": 54,
+      "train_mae": 15596,
+      "validation_mae": 26842,
+      "train_rmse": 19126,
+      "validation_rmse": 30999
+    },
+    {
+      "train_months": 60,
+      "train_mae": 14559,
+      "validation_mae": 27142,
+      "train_rmse": 16969,
+      "validation_rmse": 31389
+    }
+  ]
+}

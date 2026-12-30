@@ -14,7 +14,11 @@ dependencies = [
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# The other tests need the packages of services/api and run from there.
+testpaths = [
+    "tests/pipelines/test_sales_forecast.py",
+    "tests/pipelines/test_sales_forecast_evaluation.py",
+]
 pythonpath = ["scripts"]
 
 [dependency-groups]

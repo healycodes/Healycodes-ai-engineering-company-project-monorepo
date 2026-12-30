@@ -16,10 +16,11 @@ The technology in use, the decisions already made, the technical constraints, an
 | Incident analysis package | `packages/shared/python/` | Python, standard library only | Validation and metrics shared by `scripts/analyze.py` and `services/api` (installed there as an editable path dependency); `manager.py` holds the incident manager's allowed values, lifecycle and CSV mapping, used by the API and `scripts/seed_incidents.py` |
 | Incident analysis script | `scripts/analyze.py` | Python, standard library only | `python analyze.py incidents-nexova.csv` |
 | Sales forecast | `scripts/train_sales_forecast.py` | Python 3.12+, scikit-learn, pandas, matplotlib, statsmodels | Random Forest on `data/raw/nexova_sales.csv`. Dependencies in the root `pyproject.toml` and `uv.lock` |
+| Sales forecast evaluation | `scripts/evaluate_sales_forecast.py` | Same as the forecast | Uses only 2016–2023. Results in `data/eval/evaluation_report.md` |
 | Agent template | `agents/_template/` | Python | Template only |
 | Product skill examples | `skills/data-analysis/` | Python (pandas) | Template example |
 
-There is no root `package.json`, no workspace runner (each app installs on its own and links `packages/shared` with a `file:` dependency), a root `docker-compose.yml` for development (see `docs/containerization.md`), no CI. The root `pyproject.toml` (`uv`) covers data and machine learning scripts, tested in `tests/pipelines/`. `services/api` keeps its own. The root `package-lock.json` is an empty leftover with no matching `package.json`.
+There is no root `package.json`, no workspace runner (each app installs on its own and links `packages/shared` with a `file:` dependency), a root `docker-compose.yml` for development (see `docs/containerization.md`). GitHub Actions only runs the sales forecast tests (`.github/workflows/data-tests.yml`). The root `pyproject.toml` (`uv`) covers data and machine learning scripts, tested in `tests/pipelines/`. `services/api` keeps its own. The root `package-lock.json` is an empty leftover with no matching `package.json`.
 
 ## Decisions made
 
@@ -66,7 +67,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
 | `services/api/**` or `packages/shared/python/**` | `cd services/api && uv sync && uv run pytest` (add `--cov` for coverage) |
 | `docker-compose*.yml`, `uis/Dockerfile`, `services/Dockerfile`, `uis/start.sh` | `cp .env.example .env` (set `JWT_SECRET_KEY`), `docker compose up --build`, then open http://localhost:3000, http://localhost:3001 and http://localhost:3001/backend/api/health; edit a file and confirm it reloads |
-| `scripts/train_sales_forecast.py`, `tests/pipelines/**`, root `pyproject.toml` | `uv sync && uv run pytest && uv run python scripts/train_sales_forecast.py` |
+| `scripts/*sales_forecast.py`, their tests in `tests/pipelines/`, root `pyproject.toml` | `uv sync && uv run pytest && uv run python scripts/train_sales_forecast.py` |
 | `scripts/analyze.py` | `cd scripts && echo n \| python analyze.py incidents-nexova.csv` must print 100 / 96 / 4 and average 3.84 |
 
 Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. On 2026-12-16 the website and backoffice pass lint, typecheck and build, and `packages/shared` passes its 6 tests.
