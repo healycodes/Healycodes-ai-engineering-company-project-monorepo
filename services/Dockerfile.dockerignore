@@ -3,6 +3,8 @@
 !services/requirements.txt
 !services/api/
 !packages/shared/python/
+!data/pipelines/
+!data/process/
 !scripts/seed_incidents.py
 !scripts/incidents-nexova.csv
 **/__pycache__
