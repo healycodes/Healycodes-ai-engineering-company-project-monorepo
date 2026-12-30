@@ -6,7 +6,7 @@ The current state of development, what comes next, known issues and open questio
 
 ## Current focus
 
-Branch `feature/pipeline-subflows`, on top of `feature/pipeline-build`: subflows, KPI tests and the weekly dashboard.
+Branch `feature/nightly-export`, on top of `feature/pipeline-subflows`: nightly job that backs up telemetry and runs the pipeline.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/pipeline-subflows`, on top of `feature/pipeline-build`: subflows
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| Nightly job (DEV-53): backup of the day's telemetry to CSV, start of the pipeline, status and lock in `job_runs`, crontab installer | `scripts/nightly_export.py`, `services/job_runner/`, `tests/scripts/` |
 | Pipeline part 3 of 3: four subflows, 35 unit tests of the KPIs, and the Weekly performance dashboard | `data/pipelines/pipeline.py`, `tests/pipelines/test_pipeline.py`, `uis/backoffice/app/(app)/reporting/` |
 | Weekly business performance pipeline (part 2 of 3): Prefect flow with retries, cache and an optional step, idempotent load, execution log, command line and three `/reporting` endpoints | `data/pipelines/pipeline.py`, `data/pipelines/runs.py`, `data/process/weekly_performance.py`, `services/api/reporting/` |
 | Design of the weekly business performance pipeline (part 1 of 3, no code): stages, tables in a new `reporting` schema, idempotency, execution log, Prefect mapping and endpoints | `data/pipelines/PIPELINE_DESIGN.md`, `data/pipelines/nexova-BRIEFING.md` |
@@ -45,7 +46,7 @@ Branch `feature/pipeline-subflows`, on top of `feature/pipeline-build`: subflows
 
 ## Next steps
 
-1. Start the weekly schedule where the API runs (`pipeline.py --serve`), and set up the alert for failed runs.
+1. Install the nightly job on the server (`scripts/install_nightly_cron.sh`). It also runs the pipeline, so `pipeline.py --serve` isn't needed. Set up an alert for failed runs.
 2. Incidents live in TinyDB for now: move them to Postgres with suppliers in the ORM milestone.
 2. TinyDB is temporary for suppliers: migrate them to Postgres once the ORM project lands. Users and profiles stay in TinyDB.
 2. Grow `services/api/` with the authentication projects (`auth`), then `selection`.
@@ -76,6 +77,7 @@ Branch `feature/pipeline-subflows`, on top of `feature/pipeline-build`: subflows
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-30 | `feature/nightly-export` | Nightly export script, `job_runs` table, crontab installer and 19 tests |
 | 2026-12-30 | `feature/pipeline-subflows` | Pipeline split into subflows, `tests/pipelines/`, and the `/reporting` page |
 | 2026-12-30 | `feature/pipeline-build` | Weekly pipeline with Prefect, `reporting` schema and endpoints. Added `prefect`. The API image includes `data/pipelines` and `data/process`. 38 new API tests (417 total) |
 | 2026-12-30 | `feature/telemetry-report` | Technical report (4 metrics, cache, endpoint) and the System health page. Added `pandas`. 26 new API tests (379 total) and 10 new Jest tests (99 total) |

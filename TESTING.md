@@ -6,6 +6,7 @@ AUTH-088: every authentication endpoint has tests for the happy path, edge cases
 | --- | --- | --- | --- |
 | API (pytest) | `services/api/tests/` | 402 | 99% on the authentication module, 98% on the whole API |
 | Backoffice helpers (Jest) | `uis/backoffice/__tests__/` | 109 | 96% of lines in `lib/auth.ts`, `lib/incidentManager.ts`, `lib/suppliers.ts`, `lib/inventory.ts`, `lib/telemetry.ts`, `lib/telemetryReport.ts`, `lib/reporting.ts` |
+| Nightly job (pytest) | `tests/scripts/` | 19 | The script as a real process: status, lock with four copies at once, failures, stops. 10 need PostgreSQL |
 | Pipeline KPIs (pytest) | `tests/pipelines/` | 35 | Every KPI task of `data/pipelines/pipeline.py`, without a database |
 
 Results from 2026-12-30.
