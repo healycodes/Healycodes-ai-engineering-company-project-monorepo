@@ -28,8 +28,10 @@ anyio==4.16.0
     #   httpx
     #   httpx2
     #   langsmith
+    #   mcp
     #   openai
     #   prefect
+    #   sse-starlette
     #   starlette
     #   watchfiles
 apprise==1.13.1 ; python_full_version < '3.11'
@@ -114,6 +116,7 @@ cronsim==2.9 ; python_full_version >= '3.11'
 cryptography==51.0.1
     # via
     #   prefect
+    #   pyjwt
     #   python-jose
 cyclopts==4.25.3 ; python_full_version < '3.11'
     # via prefect
@@ -199,9 +202,12 @@ httpx==0.29.0
     # via
     #   langchain-core
     #   langgraph-sdk
+    #   mcp
     #   nexova-api
     #   prefect
     #   qdrant-client
+httpx-sse==0.4.3
+    # via mcp
 httpx2==2.14.0 ; python_full_version < '3.11'
     # via
     #   langsmith
@@ -256,23 +262,29 @@ jsonpointer==3.13
     #   jsonpatch
     #   langchain-core
 jsonschema==4.26.0
-    # via prefect
+    # via
+    #   mcp
+    #   prefect
 jsonschema-specifications==2025.9.1
     # via jsonschema
 kombu==5.7.0
     # via celery
 langchain-core==1.7.7 ; python_full_version < '3.11'
     # via
+    #   langchain-mcp-adapters
     #   langgraph
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
 langchain-core==1.9.8 ; python_full_version >= '3.11'
     # via
+    #   langchain-mcp-adapters
     #   langgraph
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
+langchain-mcp-adapters==0.3.2
+    # via nexova-api
 langchain-protocol==0.0.22
     # via
     #   langchain-core
@@ -321,6 +333,8 @@ markupsafe==3.0.4
     # via
     #   jinja2
     #   mako
+mcp==1.30.0
+    # via langchain-mcp-adapters
 mdurl==0.1.2
     # via markdown-it-py
 meteorjson==3.13.0 ; python_full_version >= '3.11'
@@ -408,6 +422,7 @@ pydantic==2.14.4
     #   langchain-core
     #   langgraph
     #   langsmith
+    #   mcp
     #   nexova-api
     #   openai
     #   prefect
@@ -423,9 +438,13 @@ pydantic-core==2.50.5
 pydantic-extra-types==2.11.1
     # via prefect
 pydantic-settings==2.15.0 ; python_full_version < '3.11'
-    # via prefect
+    # via
+    #   mcp
+    #   prefect
 pydantic-settings==2.16.4 ; python_full_version >= '3.11'
-    # via prefect
+    # via
+    #   mcp
+    #   prefect
 pydocket==0.27.2 ; python_full_version < '3.11'
     # via prefect
 pydocket==0.36.4 ; python_full_version >= '3.11'
@@ -434,6 +453,8 @@ pygments==2.21.0
     # via
     #   rich
     #   rich-rst
+pyjwt==2.15.1
+    # via mcp
 python-dateutil==2.9.0.post0
     # via
     #   celery
@@ -451,9 +472,13 @@ python-jose==3.5.0
 python-json-logger==4.2.0
     # via pydocket
 python-multipart==0.0.32 ; python_full_version < '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
 python-multipart==0.0.37 ; python_full_version >= '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
 python-slugify==9.0.0 ; python_full_version < '3.11'
     # via prefect
 python-slugify==9.2.1 ; python_full_version >= '3.11'
@@ -465,7 +490,9 @@ pytz==2026.6
     #   pandas
     #   prefect
 pywin32==312 ; sys_platform == 'win32'
-    # via docker
+    # via
+    #   docker
+    #   mcp
 pyyaml==6.0.5
     # via
     #   apprise
@@ -572,14 +599,22 @@ sqlmodel==0.0.49 ; python_full_version < '3.11'
     # via nexova-api
 sqlmodel==0.0.59 ; python_full_version >= '3.11'
     # via nexova-api
+sse-starlette==3.5.1 ; python_full_version < '3.11'
+    # via mcp
+sse-starlette==5.0.1 ; python_full_version >= '3.11'
+    # via mcp
 starlette==1.7.0 ; python_full_version < '3.11'
     # via
     #   fastapi
+    #   mcp
     #   prefect
+    #   sse-starlette
 starlette==1.11.2 ; python_full_version >= '3.11'
     # via
     #   fastapi
+    #   mcp
     #   prefect
+    #   sse-starlette
 taskgroup==0.2.2 ; python_full_version < '3.11'
     # via pydocket
 tenacity==9.2.1
@@ -618,8 +653,10 @@ typing-extensions==4.16.0
     #   grpcio
     #   httpx2
     #   langchain-core
+    #   langchain-mcp-adapters
     #   langchain-protocol
     #   langsmith
+    #   mcp
     #   openai
     #   opentelemetry-api
     #   prefect
@@ -629,6 +666,7 @@ typing-extensions==4.16.0
     #   pydantic-extra-types
     #   pydantic-settings
     #   pydocket
+    #   pyjwt
     #   referencing
     #   sqlalchemy
     #   sqlmodel
@@ -640,6 +678,7 @@ typing-extensions==4.16.0
 typing-inspection==0.4.5
     # via
     #   fastapi
+    #   mcp
     #   pydantic
     #   pydantic-settings
 tzdata==2026.6 ; python_full_version < '3.13' or sys_platform == 'emscripten' or sys_platform == 'win32'
@@ -676,10 +715,12 @@ uuid-utils==1.3.0 ; python_full_version >= '3.11'
     #   langsmith
 uvicorn==0.54.0 ; python_full_version < '3.11'
     # via
+    #   mcp
     #   nexova-api
     #   prefect
 uvicorn==0.58.0 ; python_full_version >= '3.11'
     # via
+    #   mcp
     #   nexova-api
     #   prefect
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

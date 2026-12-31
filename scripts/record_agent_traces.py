@@ -1,6 +1,6 @@
 """Ask the evaluation questions to the real agent, and save its traces for the evals.
 
-It uses the real models, Qdrant, incident manager and inventory. It needs LLM_API_KEY, DATABASE_URL,
+It uses the real models, Qdrant, incident manager and inventory. It needs LLM_API_KEY, DATABASE_URL, the MCP server running,
 the documents loaded (data/process/rag.py) and the tickets loaded (scripts/seed_incidents.py). The evals only read the file, so they are free, fast and always the same.
 Run it again after changing the graph, the instructions, the documents or a model:
 

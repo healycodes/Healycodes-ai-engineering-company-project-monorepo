@@ -3,6 +3,8 @@
 #   ui   website on http://localhost:3000 and backoffice on http://localhost:3001 (next dev, hot reload)
 #   api  FastAPI on http://localhost:8000 (uvicorn --reload)
 #   qdrant   vector database of the knowledge base, on http://localhost:6333/dashboard
+#   mcp      company tools for AI agents (MCP server), on http://localhost:8765/mcp
+#   keycloak login provider of the MCP server, on http://localhost:8080
 #   redis, worker, flower   task queue: broker, Celery worker, and monitoring on http://localhost:5555
 #
 # Every setting comes from .env at the repository root (copy .env.example). Nothing secret lives here.
@@ -32,9 +34,15 @@ services:
     env_file:
       - path: .env
         required: true
-    environment: &redis-url
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+    environment:
+      <<: &redis-url
+        REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+        QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      # The support agent, as a client of the MCP server.
+      MCP_URL: http://mcp:8765/mcp
+      OAUTH_TOKEN_URL: ${OAUTH_TOKEN_URL:-http://keycloak:8080/realms/nexova/protocol/openid-connect/token}
+      MCP_CLIENT_ID: nexova-support-agent
+      MCP_CLIENT_SECRET: ${SUPPORT_AGENT_CLIENT_SECRET:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
@@ -53,6 +61,55 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
+
+  mcp:
+    build: ./mcps/company-tools
+    # Its account in the API first. Running it again changes nothing.
+    command: ["sh", "-c", "python register.py && exec python server.py"]
+    environment:
+      MCP_RESOURCE: ${MCP_RESOURCE:-http://localhost:8765/mcp}
+      OAUTH_ISSUER_URL: ${OAUTH_ISSUER_URL:-http://keycloak:8080/realms/nexova}
+      NEXOVA_API_URL: http://api:8000
+      MCP_API_EMAIL: ${MCP_API_EMAIL:-mcp-server@nexova.dev}
+      MCP_API_PASSWORD: ${MCP_API_PASSWORD:-}
+      MCP_CORS_ORIGINS: ${MCP_CORS_ORIGINS:-}
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8765}:8765"
+    depends_on:
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8765/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Only for development. It has no volume: it reads its clients and permissions from the file every time it is created.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+      # The tokens always name this address, also when a container asks for them as http://keycloak:8080.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # The file of the realm reads these.
+      MCP_RESOURCE: ${MCP_RESOURCE:-http://localhost:8765/mcp}
+      SUPPORT_AGENT_CLIENT_SECRET: ${SUPPORT_AGENT_CLIENT_SECRET:-}
+      MCP_TESTER_CLIENT_SECRET: ${MCP_TESTER_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./mcps/company-tools/keycloak:/opt/keycloak/data/import:ro
+    networks:
+      - nexova-net
     restart: unless-stopped
 
   qdrant:

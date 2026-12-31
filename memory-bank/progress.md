@@ -1,12 +1,12 @@
 # Progress
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 The current state of development, what comes next, known issues and open questions. Update this file in every change that alters the state of the project (see step 4 of the delivery workflow in [`AGENTS.md`](../AGENTS.md)).
 
 ## Current focus
 
-Branch `feature/langgraph-external-tools`, on top of `feature/langgraph-agent-base`: the support agent looks up tickets and stock.
+Branch `feature/mcp-oauth-tools`, on top of `feature/langgraph-external-tools`: tickets and stock behind an MCP server with OAuth, and the support agent as its client.
 
 ## Done
 
@@ -33,6 +33,7 @@ Branch `feature/langgraph-external-tools`, on top of `feature/langgraph-agent-ba
 | Telemetry plan: 26 events (5 mandatory from the telemetry BRIEFING), envelope, allowlists, stream or batch, privacy and exclusions, with JSON Schema draft-07 | `docs/telemetry/telemetry-plan.md`, `docs/telemetry/event-schemas.json` |
 | Inventory screens: assets with coloured stock levels (low means below the asset's `minimum_stock`), entry form, exit form with live stock and over-stock warning, read-only order history | `uis/backoffice/lib/inventory.ts`, `uis/backoffice/components/inventory/`, `uis/backoffice/app/(app)/inventory/` |
 | Inventory API (NXV-0201): assets, entries and exits in Supabase, calculated stock, over-stock exits rejected, orders traced to the TinyDB user, BRIEFING seed, 31 tests also run on PostgreSQL. Fixed: reading users from TinyDB without the lock gave a `500` under simultaneous requests | `services/api/routers/inventory.py`, `services/api/inventory/`, `services/api/models.py`, `services/api/schemas.py` |
+| MCP server of the company tools: tickets (read, create, status) and read-only stock, OAuth with MCP Auth and Keycloak, one scope per tool, own error codes and one log line per call. The support agent uses it as a client, and has no other way to the data | `mcps/company-tools/`, `services/api/agent/company_tools.py` |
 | Support agent, part 2: a model chooses between the documents, the incident manager and the inventory. Both tools only read, with a time limit and an honest answer if they fail | `services/api/agent/plan.py`, `services/api/agent/tools.py`, `services/api/tests/test_agent_tools.py` |
 | Support agent, part 1: LangGraph graph over the knowledge base, with checkpoints, traces in SQLite and evals over recorded traces. The Sales assistant page uses it | `services/api/agent/`, `services/api/routers/agent.py`, `tests/pipelines/test_agent_*.py`, `docs/support-agent/` |
 | Live notifications (Milestone 10, part 1): RFP tickets in Supabase, SSE stream through Redis, recovery with `Last-Event-ID`, and a panel on the dashboard | `services/api/rfp/`, `services/api/routers/rfp.py`, `uis/backoffice/lib/rfp.ts`, `docs/rfp-notifications/` |
@@ -62,6 +63,7 @@ Branch `feature/langgraph-external-tools`, on top of `feature/langgraph-agent-ba
 
 ## Known issues
 
+- The MCP server uses a beta of `mcpauth` (0.2.0b1). Move to 0.2 when it is stable. Production needs a real login provider: the Keycloak in Docker is only for development.
 - RFP tickets are registered with their data filled in. The agents that read the PDF (Milestone 9) don't exist yet, and must use `register_ticket()`.
 - The knowledge base answers and the recorded traces of the agent come from a small local model. They still have to be checked with the gateway's model and a real key.
 - The website testimonials (`uis/website/content/site.ts`) are placeholders with invented client names and companies that are not in `BRIEFING.md`.
@@ -84,6 +86,7 @@ Branch `feature/langgraph-external-tools`, on top of `feature/langgraph-agent-ba
 
 | Date | Branch | Change |
 | --- | --- | --- |
+| 2026-12-31 | `feature/mcp-oauth-tools` | MCP server with 59 tests, Keycloak in Docker, `GET /api/incidents/imported/{ticket_id}`, agent moved to `langchain-mcp-adapters` |
 | 2026-12-30 | `feature/langgraph-external-tools` | Ticket and stock tools, source selection, 36 tool tests, 29 evals |
 | 2026-12-30 | `feature/langgraph-agent-base` | Agent graph, `/agent` endpoints, 16 graph tests, 9 API tests, 12 evals |
 | 2026-12-30 | `feature/sse-notifications` | Tables `rfp` and `rfp_ticket`, three `/rfp` endpoints, live panel on the dashboard, 22 API tests and 13 Jest tests |

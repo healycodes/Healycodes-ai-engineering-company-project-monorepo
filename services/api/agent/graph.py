@@ -4,8 +4,8 @@
            |                              (only the ones in the plan, one by one)         no_information
      reject_question                                                                     explain_problem
 
-retrieve() and generate_answer() are the ones of data/pipelines/rag.py, and the tools read the
-services of the API. Nothing of that is repeated here.
+retrieve() and generate_answer() are the ones of data/pipelines/rag.py, and the tools are the ones of
+the MCP server mcps/company-tools. Nothing of that is repeated here.
 """
 
 from __future__ import annotations

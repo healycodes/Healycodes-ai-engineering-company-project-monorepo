@@ -30,8 +30,8 @@ flowchart TD
 | `receive_question` | Cleans the spaces of the question |
 | `reject_question` | Asks for a question. Nothing is searched |
 | `choose_sources` | A model decides where to look: documents, tickets, stock, or more than one |
-| `look_up_tickets` | Reads the incident manager |
-| `look_up_stock` | Reads the inventory |
+| `look_up_tickets` | Reads the incident manager, through the MCP server |
+| `look_up_stock` | Reads the inventory, through the MCP server |
 | `retrieve` | Calls `retrieve()` of [`data/pipelines/rag.py`](../../data/pipelines/rag.py) |
 | `generate_answer` | Calls `generate_answer()` with everything found. It doesn't search again |
 | `explain_problem` | Says what a tool couldn't confirm. No model |
@@ -53,7 +53,7 @@ The diamond is not a step. It is the decision `next_step()`, after each source.
 
 The **Sales assistant** page of the backoffice uses `POST /agent/query`. `POST /knowledge/query` still works.
 
-It needs the same as the knowledge base: `LLM_API_KEY`, and Qdrant with the documents loaded ([how](../rag/rag-design.md#run-it)). The stock also needs `DATABASE_URL`. Without it, the agent says that it couldn't confirm the stock, and the rest works.
+It needs the same as the knowledge base: `LLM_API_KEY`, and Qdrant with the documents loaded ([how](../rag/rag-design.md#run-it)). Tickets and stock need the MCP server and its login provider: `docker compose up` starts them, after `python3 mcps/company-tools/prepare.py`. The stock also needs `DATABASE_URL`. Without them, the agent says that it couldn't confirm it, and the rest works.
 
 ## The tools
 
@@ -61,14 +61,14 @@ Policies and prices change little, so they are in the documents. A ticket can ch
 
 | | Tickets | Stock |
 | --- | --- | --- |
-| Reads from | `incidents/service.py`, the one behind `GET /api/incidents` | `inventory/service.py`, the one behind `GET /inventory/products` |
+| MCP tool | `get_incident`, `list_incidents` | `query_inventory` |
 | Asks with | `ticket_id`, or `status`, `category`, `source` and `branch` | `product`, and `office` if the person said it |
 | Gets | Number, status, category, source, branch and dates | Name, SKU, office, stock and minimum |
 | Time limit | 3 seconds | 4 seconds |
 
-- **They only read.** Asked to change a ticket, the agent says that it can't.
-- **No token.** They run inside the API, whose endpoints already need a login.
-- **The title and the description of a ticket are never used.** They can have personal data, and the answer is written by an external AI service.
+- **There is one way to the data:** the MCP server [`mcps/company-tools`](../../mcps/company-tools/README.md), with `langchain-mcp-adapters`. The agent doesn't read the services of the API any more, and a test checks it.
+- **They only read.** Asked to change a ticket, the agent says that it can't. It has its own account in the login provider, without permission to write, so the server would refuse too.
+- **The title and the description of a ticket never arrive.** The server doesn't send them: they can have personal data, and the answer is written by an external AI service.
 - **If a tool fails, takes too long or finds nothing,** the person reads "I couldn't confirm the status of ticket 482 right now", or that the ticket doesn't exist. The model never sees it, so it can't make up a status. If the question also needed the documents, that part is still answered.
 
 **What the code checks in the plan of the model**

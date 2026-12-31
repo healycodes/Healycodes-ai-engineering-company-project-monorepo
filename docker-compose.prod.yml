@@ -13,6 +13,17 @@ services:
       - api-data:/repo/services/api/data
     restart: always
 
+  # Set OAUTH_ISSUER_URL and OAUTH_TOKEN_URL in .env to a real login provider.
+  mcp:
+    depends_on: !override
+      api:
+        condition: service_healthy
+    restart: always
+
+  # Only for development: this Keycloak runs without HTTPS and forgets everything when it stops.
+  keycloak:
+    profiles: ["development"]
+
   qdrant:
     ports: !reset []
     restart: always

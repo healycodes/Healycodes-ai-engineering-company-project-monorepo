@@ -7,4 +7,10 @@ Each subfolder inside `mcps/` must correspond to **one specific MCP server** (fo
 - **Main purpose**: to centralize the servers that bridge the gap between AI models and the company's internal systems or data sources.
 - **Recommendation**: document the tools and resources exposed by each MCP server.
 
+## Servers
+
+| Server | What it gives |
+| --- | --- |
+| [`company-tools`](./company-tools/README.md) | Support tickets and inventory, protected with OAuth |
+
 > _Spanish version: [README.es.md](./README.es.md)._

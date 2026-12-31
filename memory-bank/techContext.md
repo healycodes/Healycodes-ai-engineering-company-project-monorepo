@@ -38,7 +38,8 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | Knowledge base: Qdrant and the 4Geeks AI gateway, through the `openai` SDK and with no RAG framework. Two different models, their ids in `.env`. Answers with figures that are not in the documents are rejected | `docs/rag/rag-design.md` |
 | Live notifications use SSE read with `fetch`, not WebSockets or `EventSource`. Redis carries the announcement and keeps nothing: what was missed is read from the database | `docs/rfp-notifications/README.md` |
 | Support agent: LangGraph, only for the graph and the checkpoints. The models are called through `data/pipelines/rag.py`. Traces are ours, in SQLite, and not in LangSmith | `docs/support-agent/README.md` |
-| The tools of the agent call the service layer of the API and not its own HTTP endpoints. Titles and descriptions of tickets are never sent to the AI service | `docs/support-agent/README.md` |
+| The tools of the agent come from the MCP server `mcps/company-tools`, over Streamable HTTP with OAuth. The agent never reads the services of the API directly. Titles and descriptions of tickets are never sent to the AI service | `mcps/company-tools/README.md` |
+| MCP Auth (`mcpauth`) checks the tokens, and not FastMCP. Any OIDC provider works. Development uses Keycloak in Docker | `mcps/company-tools/README.md` |
 | Scheduled jobs are independent processes started by the system's crontab, never inside FastAPI. Their status and their lock are the `status` column of `job_runs` | `services/job_runner/README.md` |
 | Long work goes to a Celery worker through Redis, never to the API's process. Messages have only ids, tasks are safe to repeat, and what fails for good is in `dead_letter_tasks` | `docs/async-tasks/README.md` |
 | New inventory columns are added on start by `inventory/upgrade.py` (`ADD COLUMN IF NOT EXISTS`), until there are migrations | `services/api/README.md` |
@@ -73,6 +74,7 @@ There is no root `package.json`, no workspace runner (each app installs on its o
 | `data/pipelines/**` or `data/process/**` | `uv run --project services/api python -m pytest tests/pipelines/test_pipeline.py`, from the root |
 | `data/process/rag.py`, `data/pipelines/rag.py` or `docs/company-knowledge-base/**` | `uv run --project services/api python -m pytest tests/pipelines/test_rag.py`. With Qdrant and a key, also `data/process/rag.py` and `scripts/evaluate_retrieval.py` |
 | `services/api/agent/**` | `uv run --project services/api python -m pytest tests/pipelines/test_agent_graph.py tests/pipelines/test_agent_evals.py`. If the graph changed, first `scripts/record_agent_traces.py` |
+| `mcps/company-tools/**` | `cd mcps/company-tools && uv run pytest`. With Docker running, also `uv run python try_tools.py` |
 | `scripts/nightly_export.py` or `services/job_runner/**` | `uv run --project services/api python -m pytest tests/scripts`, with `TEST_DATABASE_URL` |
 | `services/celery_app.py`, `services/tasks.py` or `services/dead_letters.py` | `uv run --project services/api python -m pytest tests/workers`, with `TEST_DATABASE_URL` and `redis-server` installed |
 | `memory-bank/**` and any change that alters project state | `python3 .agents/skills/update-memory-bank/scripts/check_memory_bank.py` |
@@ -94,6 +96,8 @@ Baseline on 2026-12-03: the tracker passes `npm run lint` and `npm run build`. O
 | `DATABASE_URL` | `services/api` | Supabase transaction pooler URI. Empty = `/inventory` answers `503` and the rest works |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `EMBEDDING_MODEL`, `GENERATION_MODEL` | `services/api` | 4Geeks AI gateway. Without the key, `/knowledge/query` answers `503` and the rest works |
 | `QDRANT_URL`, `QDRANT_API_KEY` | `services/api` | `http://localhost:6333`. The key is only for Qdrant Cloud |
+| `MCP_URL`, `OAUTH_TOKEN_URL`, `MCP_CLIENT_ID`, `MCP_CLIENT_SECRET` | `services/api` | The support agent as a client of the MCP server |
+| `MCP_RESOURCE`, `OAUTH_ISSUER_URL`, `NEXOVA_API_URL`, `MCP_API_EMAIL`, `MCP_API_PASSWORD` | `mcps/company-tools` | See its `.env.example`. `prepare.py` fills in the ones of Docker |
 | `AGENT_DB_PATH` | `services/api` | Runs of the support agent. A SQLite file, next to the TinyDB ones |
 | `SEED_ON_STARTUP` | `services/api` | `true` |
 | `JWT_SECRET_KEY` | `services/api` | Required, no default. Kept in the git-ignored `.env` next to `services/api/.env.example` |

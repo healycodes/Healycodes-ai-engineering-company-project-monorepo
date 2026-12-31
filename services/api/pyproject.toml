@@ -26,6 +26,7 @@ dependencies = [
     "openai>=1.60",
     "langgraph>=1.0",
     "langgraph-checkpoint-sqlite>=3.0",
+    "langchain-mcp-adapters>=0.3",
 ]
 
 [project.scripts]
