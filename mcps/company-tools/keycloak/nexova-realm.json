@@ -1,0 +1,75 @@
+{
+  "realm": "nexova",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "clientScopes": [
+    {
+      "name": "mcp:tools",
+      "description": "Connect to the company tools (MCP). The token is made for that server only",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" },
+      "protocolMappers": [
+        {
+          "name": "company-tools-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "${MCP_RESOURCE}", "access.token.claim": "true", "id.token.claim": "false" }
+        },
+        {
+          "name": "subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "incidents:read",
+      "description": "Check and list tickets",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" }
+    },
+    {
+      "name": "incidents:write",
+      "description": "Create tickets and change their status",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" }
+    },
+    {
+      "name": "inventory:read",
+      "description": "Check the stock",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "nexova-support-agent",
+      "name": "Support agent (services/api). It can only read",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SUPPORT_AGENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["mcp:tools"],
+      "optionalClientScopes": ["incidents:read", "inventory:read"]
+    },
+    {
+      "clientId": "nexova-mcp-tester",
+      "name": "To try the tools by hand (MCP Playground)",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${MCP_TESTER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["mcp:tools"],
+      "optionalClientScopes": ["incidents:read", "incidents:write", "inventory:read"]
+    }
+  ]
+}

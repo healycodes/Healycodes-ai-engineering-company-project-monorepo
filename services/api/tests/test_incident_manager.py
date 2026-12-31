@@ -189,3 +189,13 @@ def test_other_routes_keep_422(client):
     # the supplier API keeps FastAPI's default validation shape
     res = client.post("/suppliers", json={})
     assert res.status_code in (401, 422)
+
+
+def test_the_incident_of_a_ticket_of_the_old_system(client):
+    created = client.post("/api/incidents", json=VALID).json()
+    seed_imports_table().insert({"ticket_id": "NXV-000482", "incident_id": created["id"]})
+    assert client.get("/api/incidents/imported/NXV-000482").json() == created
+    assert client.get("/api/incidents/imported/NXV-000999").status_code == 404
+    assert client.get("/api/incidents/imported/482").status_code == 400
+    client.headers.pop("Authorization")
+    assert client.get("/api/incidents/imported/NXV-000482").status_code == 401

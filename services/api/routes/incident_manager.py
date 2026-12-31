@@ -6,7 +6,9 @@ Every route needs a login token.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from auth.dependencies import get_current_user
 from incidents import service
@@ -33,6 +35,11 @@ def list_all(
     category: Category | None = None,
 ) -> list[Incident]:
     return service.list_incidents(status_filter, origin, branch, category)
+
+
+@router.get("/imported/{ticket_id}", response_model=Incident, summary="The incident that came from a ticket of the old system")
+def get_imported(ticket_id: Annotated[str, Path(pattern=r"^NXV-\d{1,9}$", examples=["NXV-000482"])]) -> Incident:
+    return service.get_imported_incident(ticket_id)
 
 
 @router.get("/{incident_id}", response_model=Incident, summary="One incident")

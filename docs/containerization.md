@@ -6,8 +6,14 @@ Ticket #infra-40. One command starts the whole platform for development, with th
 | --- | --- | --- |
 | `ui` | Public website (`uis/website`) and backoffice (`uis/backoffice`), Node 22 Alpine | 3000 and 3001 |
 | `api` | FastAPI (`services/api`), Python 3.13, dependencies from `services/requirements.txt` installed with `uv` | 8000 |
+| `qdrant` | Vector database of the knowledge base ([`rag`](./rag/rag-design.md)). Only open to your machine | 6333 |
+| `mcp` | Company tools for AI agents, an MCP server ([`company-tools`](../mcps/company-tools/README.md)). Only open to your machine | 8765 |
+| `keycloak` | Login provider of the MCP server, only in development | 8080 |
+| `redis` | Task queue. Only open to your machine | 6379 |
+| `worker` | Celery worker, the same image as `api` ([`async-tasks`](./async-tasks/README.md)) | |
+| `flower` | Monitoring of the queue, only in development | 5555 |
 
-Both containers are on the `nexova-net` network. Inside it, they reach each other by service name: the backoffice's Next.js server forwards every `/backend/...` request to `http://api:8000` (`API_INTERNAL_URL`). The browser only talks to the backoffice, so no `localhost:8000` URL is needed and there are no CORS problems.
+All of them are on the `nexova-net` network. Inside it, they reach each other by service name: the backoffice's Next.js server forwards every `/backend/...` request to `http://api:8000` (`API_INTERNAL_URL`). The browser only talks to the backoffice, so no `localhost:8000` URL is needed and there are no CORS problems.
 
 ## Files
 
@@ -29,6 +35,8 @@ Needs Docker Desktop, or Docker Engine with Compose v2.
 cp .env.example .env
 # set JWT_SECRET_KEY in .env, e.g. to the output of:
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+# secrets of the MCP server and its login provider
+python3 mcps/company-tools/prepare.py
 docker compose up
 ```
 

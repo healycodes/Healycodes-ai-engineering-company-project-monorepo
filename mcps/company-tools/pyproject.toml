@@ -1,0 +1,23 @@
+[project]
+name = "nexova-company-tools"
+version = "0.1.0"
+description = "MCP server: Nexova's incidents and inventory as tools, protected with OAuth"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.2",
+    # Protected Resource Metadata is new in 0.2, which is still a beta.
+    "mcpauth==0.2.0b1",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+    "python-dotenv>=1.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

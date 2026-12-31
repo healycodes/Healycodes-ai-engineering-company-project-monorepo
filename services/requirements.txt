@@ -2,69 +2,412 @@
 #    uv export --project api --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
 -e ../../packages/shared/python
     # via nexova-api
+aiosqlite==0.22.1
+    # via
+    #   langgraph-checkpoint-sqlite
+    #   prefect
+alembic==1.20.1
+    # via prefect
+amplitude-analytics==1.3.0
+    # via prefect
+amqp==5.4.2
+    # via kombu
 annotated-doc==0.0.6 ; python_full_version < '3.11'
-    # via fastapi
+    # via
+    #   fastapi
+    #   typer
 annotated-doc==0.0.7 ; python_full_version >= '3.11'
-    # via fastapi
+    # via
+    #   fastapi
+    #   typer
 annotated-types==0.8.0
     # via pydantic
 anyio==4.16.0
     # via
     #   fastapi
     #   httpx
+    #   httpx2
+    #   langsmith
+    #   mcp
+    #   openai
+    #   prefect
+    #   sse-starlette
     #   starlette
     #   watchfiles
+apprise==1.13.1 ; python_full_version < '3.11'
+    # via prefect
+apprise==2.4.0 ; python_full_version >= '3.11'
+    # via prefect
+asgi-lifespan==2.1.0
+    # via prefect
+async-timeout==5.0.1 ; python_full_version < '3.11.3'
+    # via
+    #   asyncpg
+    #   redis
+asyncpg==0.32.0
+    # via prefect
+attrs==26.1.0
+    # via
+    #   cyclopts
+    #   jsonschema
+    #   referencing
 bcrypt==5.1.0
     # via nexova-api
+beartype==0.23.1
+    # via py-key-value-aio
+billiard==4.3.2
+    # via celery
+burner-redis==0.1.7
+    # via pydocket
+cachetools==7.3.6 ; python_full_version < '3.11'
+    # via
+    #   prefect
+    #   py-key-value-aio
+cachetools==8.0.5 ; python_full_version >= '3.11'
+    # via
+    #   prefect
+    #   py-key-value-aio
+celery==5.7.0
+    # via
+    #   flower
+    #   nexova-api
 certifi==2026.11.20
     # via
+    #   apprise
     #   httpcore
     #   httpx
+    #   langchain-core
+    #   prefect
+    #   qdrant-client
+    #   requests
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
     # via cryptography
+charset-normalizer==3.5.3
+    # via requests
 click==8.5.1
-    # via uvicorn
+    # via
+    #   apprise
+    #   celery
+    #   click-didyoumean
+    #   click-plugins
+    #   click-repl
+    #   prefect
+    #   uvicorn
+click-didyoumean==0.3.1
+    # via celery
+click-plugins==1.1.1.2
+    # via celery
+click-repl==0.4.1
+    # via celery
+cloudpickle==3.1.3
+    # via
+    #   prefect
+    #   pydocket
+colorama==0.4.6
+    # via
+    #   griffecli
+    #   typer
+coolname==5.0.0
+    # via prefect
+cronsim==2.7 ; python_full_version < '3.11'
+    # via pydocket
+cronsim==2.9 ; python_full_version >= '3.11'
+    # via pydocket
 cryptography==51.0.1
-    # via python-jose
+    # via
+    #   prefect
+    #   pyjwt
+    #   python-jose
+cyclopts==4.25.3 ; python_full_version < '3.11'
+    # via prefect
+cyclopts==5.10.0 ; python_full_version >= '3.11'
+    # via prefect
+dateparser==1.5.1
+    # via prefect
+distro==1.9.0
+    # via langsmith
 dnspython==2.8.0 ; python_full_version < '3.11'
     # via email-validator
 dnspython==2.9.2 ; python_full_version >= '3.11'
     # via email-validator
+docker==7.2.0
+    # via prefect
+docstring-parser==0.18.0
+    # via cyclopts
 ecdsa==0.19.2
     # via python-jose
 email-validator==2.4.0
     # via pydantic
-exceptiongroup==1.3.2 ; python_full_version < '3.11'
-    # via anyio
-fastapi==0.162.5 ; python_full_version < '3.11'
+exceptiongroup==1.3.2
+    # via
+    #   anyio
+    #   celery
+    #   prefect
+    #   pydocket
+    #   taskgroup
+fastapi==0.144.0 ; python_full_version < '3.11'
+    # via
+    #   nexova-api
+    #   prefect
+fastapi==0.165.2 ; python_full_version >= '3.11'
+    # via
+    #   nexova-api
+    #   prefect
+flower==2.2.0
     # via nexova-api
-fastapi==0.168.4 ; python_full_version >= '3.11'
-    # via nexova-api
-greenlet==3.5.6 ; (python_full_version < '3.11' and platform_machine == 'AMD64') or (python_full_version < '3.11' and platform_machine == 'WIN32') or (python_full_version < '3.11' and platform_machine == 'aarch64') or (python_full_version < '3.11' and platform_machine == 'amd64') or (python_full_version < '3.11' and platform_machine == 'ppc64le') or (python_full_version < '3.11' and platform_machine == 'win32') or (python_full_version < '3.11' and platform_machine == 'x86_64')
+fsspec==2026.9.0
+    # via prefect
+graphviz==0.21
+    # via prefect
+greenlet==3.5.6
     # via sqlalchemy
+griffe==2.3.0 ; python_full_version < '3.11'
+    # via prefect
+griffe==2.5.0 ; python_full_version >= '3.11'
+    # via prefect
+griffecli==2.3.0 ; python_full_version < '3.11'
+    # via griffe
+griffecli==2.5.0 ; python_full_version >= '3.11'
+    # via griffe
+griffelib==2.3.0 ; python_full_version < '3.11'
+    # via
+    #   griffe
+    #   griffecli
+griffelib==2.5.0 ; python_full_version >= '3.11'
+    # via
+    #   griffe
+    #   griffecli
+grpcio==1.86.1
+    # via qdrant-client
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
-httpcore==1.0.9
+h2==4.4.1
     # via httpx
+hpack==4.2.0
+    # via h2
+httpcore==1.0.9
+    # via
+    #   httpx
+    #   prefect
+httpcore2==2.14.0 ; python_full_version < '3.11' and sys_platform != 'emscripten'
+    # via httpx2
+httpcore2==2.18.4 ; python_full_version >= '3.11' and sys_platform != 'emscripten'
+    # via httpx2
 httptools==0.9.0
     # via uvicorn
 httpx==0.29.0
-    # via nexova-api
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+    #   mcp
+    #   nexova-api
+    #   prefect
+    #   qdrant-client
+httpx-sse==0.4.3
+    # via mcp
+httpx2==2.14.0 ; python_full_version < '3.11'
+    # via
+    #   langsmith
+    #   openai
+httpx2==2.18.4 ; python_full_version >= '3.11'
+    # via
+    #   langsmith
+    #   openai
+httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
+    # via httpx2
+humanize==4.16.0 ; python_full_version < '3.11'
+    # via
+    #   flower
+    #   jinja2-humanize-extension
+    #   prefect
+humanize==4.17.0 ; python_full_version >= '3.11'
+    # via
+    #   flower
+    #   jinja2-humanize-extension
+    #   prefect
+hyperframe==6.1.0 ; python_full_version < '3.11'
+    # via h2
+hyperframe==6.2.1 ; python_full_version >= '3.11'
+    # via h2
 idna==3.22
     # via
     #   anyio
     #   email-validator
     #   httpx
+    #   httpx2
+    #   requests
+jinja2==3.1.6
+    # via
+    #   jinja2-humanize-extension
+    #   prefect
+jinja2-humanize-extension==0.4.1
+    # via prefect
+jiter==0.18.0 ; python_full_version < '3.11'
+    # via openai
+jiter==0.21.0 ; python_full_version >= '3.11'
+    # via openai
+jsonpatch==1.46 ; python_full_version < '3.11'
+    # via
+    #   langchain-core
+    #   prefect
+jsonpatch==1.49 ; python_full_version >= '3.11'
+    # via
+    #   langchain-core
+    #   prefect
+jsonpointer==3.13
+    # via
+    #   jsonpatch
+    #   langchain-core
+jsonschema==4.26.0
+    # via
+    #   mcp
+    #   prefect
+jsonschema-specifications==2025.9.1
+    # via jsonschema
+kombu==5.7.0
+    # via celery
+langchain-core==1.7.7 ; python_full_version < '3.11'
+    # via
+    #   langchain-mcp-adapters
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+langchain-core==1.9.8 ; python_full_version >= '3.11'
+    # via
+    #   langchain-mcp-adapters
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+langchain-mcp-adapters==0.3.2
+    # via nexova-api
+langchain-protocol==0.0.22
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+langgraph==1.2.25 ; python_full_version < '3.11'
+    # via nexova-api
+langgraph==1.3.6 ; python_full_version >= '3.11'
+    # via nexova-api
+langgraph-checkpoint==4.3.2 ; python_full_version < '3.11'
+    # via
+    #   langgraph
+    #   langgraph-checkpoint-sqlite
+    #   langgraph-prebuilt
+langgraph-checkpoint==4.4.2 ; python_full_version >= '3.11'
+    # via
+    #   langgraph
+    #   langgraph-checkpoint-sqlite
+    #   langgraph-prebuilt
+langgraph-checkpoint-sqlite==3.1.3 ; python_full_version < '3.11'
+    # via nexova-api
+langgraph-checkpoint-sqlite==3.2.0 ; python_full_version >= '3.11'
+    # via nexova-api
+langgraph-prebuilt==1.1.3 ; python_full_version < '3.11'
+    # via langgraph
+langgraph-prebuilt==1.2.0 ; python_full_version >= '3.11'
+    # via langgraph
+langgraph-sdk==0.4.14 ; python_full_version < '3.11'
+    # via langgraph
+langgraph-sdk==0.4.17 ; python_full_version >= '3.11'
+    # via langgraph
+langsmith==0.14.17 ; python_full_version < '3.11'
+    # via langchain-core
+langsmith==0.18.4 ; python_full_version >= '3.11'
+    # via langchain-core
 libpass==1.9.6
     # via nexova-api
+mako==1.4.3
+    # via alembic
+markdown==3.10.3 ; python_full_version < '3.11'
+    # via apprise
+markdown==3.11.5 ; python_full_version >= '3.11'
+    # via apprise
+markdown-it-py==4.4.0
+    # via rich
+markupsafe==3.0.4
+    # via
+    #   jinja2
+    #   mako
+mcp==1.30.0
+    # via langchain-mcp-adapters
+mdurl==0.1.2
+    # via markdown-it-py
+meteorjson==3.13.0 ; python_full_version >= '3.11'
+    # via
+    #   langgraph-checkpoint-sqlite
+    #   langgraph-sdk
+    #   langsmith
+numpy==2.2.6 ; python_full_version < '3.11'
+    # via
+    #   pandas
+    #   qdrant-client
+numpy==2.4.6 ; python_full_version == '3.11.*'
+    # via
+    #   pandas
+    #   qdrant-client
+numpy==2.6.0 ; python_full_version >= '3.12'
+    # via
+    #   pandas
+    #   qdrant-client
+oauthlib==4.0.1
+    # via requests-oauthlib
+openai==3.76.1
+    # via nexova-api
 opentelemetry-api==1.46.2
-    # via fastapi
+    # via
+    #   fastapi
+    #   prefect
+    #   pydocket
+orjson==3.13.0 ; python_full_version < '3.11'
+    # via
+    #   langgraph-sdk
+    #   langsmith
+ormsgpack==1.12.2 ; python_full_version < '3.11'
+    # via langgraph-checkpoint
+ormsgpack==1.13.1 ; python_full_version >= '3.11'
+    # via langgraph-checkpoint
+packaging==26.3
+    # via
+    #   kombu
+    #   langchain-core
+    #   langsmith
+    #   prefect
+pandas==2.3.3 ; python_full_version < '3.11'
+    # via nexova-api
+pandas==3.1.2 ; python_full_version >= '3.11'
+    # via nexova-api
 passlib==1.9.6
     # via libpass
+pathspec==1.1.1
+    # via prefect
+pendulum==3.3.0 ; python_full_version < '3.13'
+    # via prefect
+pluggy==1.7.0
+    # via prefect
+portalocker==4.5.0
+    # via qdrant-client
+prefect==3.8.9 ; python_full_version < '3.11'
+    # via nexova-api
+prefect==3.9.9 ; python_full_version >= '3.11'
+    # via nexova-api
+prometheus-client==0.27.0
+    # via
+    #   flower
+    #   prefect
+    #   pydocket
+prompt-toolkit==3.0.53
+    # via click-repl
+protobuf==7.37.1
+    # via qdrant-client
 psycopg2-binary==2.9.13
     # via nexova-api
+py-key-value-aio==0.5.0
+    # via pydocket
 pyasn1==0.6.5
     # via
     #   python-jose
@@ -76,67 +419,342 @@ pycparser==3.12 ; python_full_version >= '3.11' and implementation_name != 'PyPy
 pydantic==2.14.4
     # via
     #   fastapi
+    #   langchain-core
+    #   langgraph
+    #   langsmith
+    #   mcp
     #   nexova-api
+    #   openai
+    #   prefect
+    #   pydantic-extra-types
+    #   pydantic-settings
+    #   qdrant-client
     #   sqlmodel
+    #   typer
 pydantic-core==2.50.5
-    # via pydantic
+    # via
+    #   prefect
+    #   pydantic
+pydantic-extra-types==2.11.1
+    # via prefect
+pydantic-settings==2.15.0 ; python_full_version < '3.11'
+    # via
+    #   mcp
+    #   prefect
+pydantic-settings==2.16.4 ; python_full_version >= '3.11'
+    # via
+    #   mcp
+    #   prefect
+pydocket==0.27.2 ; python_full_version < '3.11'
+    # via prefect
+pydocket==0.36.4 ; python_full_version >= '3.11'
+    # via prefect
+pygments==2.21.0
+    # via
+    #   rich
+    #   rich-rst
+pyjwt==2.15.1
+    # via mcp
+python-dateutil==2.9.0.post0
+    # via
+    #   celery
+    #   dateparser
+    #   pandas
+    #   pendulum
+    #   prefect
 python-dotenv==1.2.4
     # via
     #   nexova-api
+    #   pydantic-settings
     #   uvicorn
 python-jose==3.5.0
     # via nexova-api
+python-json-logger==4.2.0
+    # via pydocket
 python-multipart==0.0.32 ; python_full_version < '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
 python-multipart==0.0.37 ; python_full_version >= '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
+python-slugify==9.0.0 ; python_full_version < '3.11'
+    # via prefect
+python-slugify==9.2.1 ; python_full_version >= '3.11'
+    # via prefect
+pytz==2026.6
+    # via
+    #   dateparser
+    #   flower
+    #   pandas
+    #   prefect
+pywin32==312 ; sys_platform == 'win32'
+    # via
+    #   docker
+    #   mcp
 pyyaml==6.0.5
-    # via uvicorn
+    # via
+    #   apprise
+    #   langchain-core
+    #   prefect
+    #   uvicorn
+qdrant-client==1.20.1 ; python_full_version < '3.11'
+    # via nexova-api
+qdrant-client==1.21.0 ; python_full_version >= '3.11'
+    # via nexova-api
+readchar==4.2.2
+    # via prefect
+redis==8.1.0 ; python_full_version < '3.11'
+    # via
+    #   kombu
+    #   nexova-api
+    #   py-key-value-aio
+    #   pydocket
+redis==8.2.1 ; python_full_version >= '3.11'
+    # via
+    #   kombu
+    #   nexova-api
+    #   prefect
+    #   py-key-value-aio
+    #   pydocket
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
+regex==2026.9.29 ; python_full_version < '3.11'
+    # via dateparser
+regex==2026.12.32 ; python_full_version >= '3.11'
+    # via dateparser
+requests==2.34.2
+    # via
+    #   apprise
+    #   docker
+    #   langsmith
+    #   requests-oauthlib
+    #   requests-toolbelt
+requests-oauthlib==2.0.0
+    # via apprise
+requests-toolbelt==1.0.0
+    # via langsmith
+rfc3339-validator==0.1.4
+    # via prefect
+rich==15.0.0
+    # via
+    #   cyclopts
+    #   prefect
+    #   pydocket
+    #   rich-rst
+    #   typer
+rich-rst==2.2.0
+    # via cyclopts
+rpds-py==0.30.0 ; python_full_version < '3.11'
+    # via
+    #   jsonschema
+    #   referencing
+rpds-py==2026.9.1 ; python_full_version == '3.11.*'
+    # via
+    #   jsonschema
+    #   referencing
+rpds-py==2026.12.2 ; python_full_version >= '3.12'
+    # via
+    #   jsonschema
+    #   referencing
 rsa==4.9.1
     # via python-jose
+ruamel-yaml==0.19.1
+    # via prefect
+ruamel-yaml-clib==0.2.15 ; python_full_version < '3.11' and platform_python_implementation == 'CPython'
+    # via prefect
+semver==3.2.1 ; python_full_version < '3.11'
+    # via prefect
+semver==3.2.2 ; python_full_version >= '3.11'
+    # via prefect
+shellingham==1.5.4
+    # via typer
 six==1.17.0
-    # via ecdsa
+    # via
+    #   ecdsa
+    #   python-dateutil
+    #   rfc3339-validator
+sniffio==1.3.1
+    # via
+    #   asgi-lifespan
+    #   langsmith
+    #   openai
+    #   prefect
 sqlalchemy==2.0.59 ; python_full_version < '3.11'
-    # via sqlmodel
+    # via
+    #   alembic
+    #   prefect
+    #   sqlmodel
 sqlalchemy==2.1.10 ; python_full_version >= '3.11'
-    # via sqlmodel
+    # via
+    #   alembic
+    #   prefect
+    #   sqlmodel
+sqlite-vec==0.1.9
+    # via langgraph-checkpoint-sqlite
 sqlmodel==0.0.49 ; python_full_version < '3.11'
     # via nexova-api
 sqlmodel==0.0.59 ; python_full_version >= '3.11'
     # via nexova-api
+sse-starlette==3.5.1 ; python_full_version < '3.11'
+    # via mcp
+sse-starlette==5.0.1 ; python_full_version >= '3.11'
+    # via mcp
 starlette==1.7.0 ; python_full_version < '3.11'
-    # via fastapi
+    # via
+    #   fastapi
+    #   mcp
+    #   prefect
+    #   sse-starlette
 starlette==1.11.2 ; python_full_version >= '3.11'
-    # via fastapi
+    # via
+    #   fastapi
+    #   mcp
+    #   prefect
+    #   sse-starlette
+taskgroup==0.2.2 ; python_full_version < '3.11'
+    # via pydocket
+tenacity==9.2.1
+    # via langchain-core
+text-unidecode==1.3
+    # via python-slugify
 tinydb==4.9.0
     # via nexova-api
+toml==0.10.2
+    # via prefect
+tomli==2.5.0 ; python_full_version < '3.11'
+    # via
+    #   alembic
+    #   cyclopts
+tornado==6.5.10 ; python_full_version < '3.11'
+    # via flower
+tornado==6.6.2 ; python_full_version >= '3.11'
+    # via flower
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   httpcore2
+    #   httpx2
+typer==0.29.1 ; python_full_version < '3.11'
+    # via pydocket
+typer==0.33.0 ; python_full_version >= '3.11'
+    # via pydocket
 typing-extensions==4.16.0
     # via
+    #   alembic
     #   anyio
+    #   click-repl
     #   cryptography
+    #   cyclopts
     #   exceptiongroup
     #   fastapi
+    #   grpcio
+    #   httpx2
+    #   langchain-core
+    #   langchain-mcp-adapters
+    #   langchain-protocol
+    #   langsmith
+    #   mcp
+    #   openai
     #   opentelemetry-api
+    #   prefect
+    #   py-key-value-aio
     #   pydantic
     #   pydantic-core
+    #   pydantic-extra-types
+    #   pydantic-settings
+    #   pydocket
+    #   pyjwt
+    #   referencing
     #   sqlalchemy
     #   sqlmodel
     #   starlette
+    #   taskgroup
+    #   typer
     #   typing-inspection
     #   uvicorn
 typing-inspection==0.4.5
     # via
     #   fastapi
+    #   mcp
     #   pydantic
+    #   pydantic-settings
+tzdata==2026.6 ; python_full_version < '3.13' or sys_platform == 'emscripten' or sys_platform == 'win32'
+    # via
+    #   apprise
+    #   kombu
+    #   pandas
+    #   pendulum
+    #   pydocket
+    #   tzlocal
+    #   whenever
+tzlocal==5.4.5
+    # via
+    #   celery
+    #   dateparser
+    #   whenever
+uncalled-for==0.5.0 ; python_full_version < '3.11'
+    # via pydocket
+uncalled-for==0.8.0 ; python_full_version >= '3.11'
+    # via pydocket
+urllib3==2.8.1
+    # via
+    #   apprise
+    #   docker
+    #   qdrant-client
+    #   requests
+uuid-utils==0.20.0 ; python_full_version < '3.11'
+    # via
+    #   langchain-core
+    #   langsmith
+uuid-utils==1.3.0 ; python_full_version >= '3.11'
+    # via
+    #   langchain-core
+    #   langsmith
 uvicorn==0.54.0 ; python_full_version < '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
+    #   prefect
 uvicorn==0.58.0 ; python_full_version >= '3.11'
-    # via nexova-api
+    # via
+    #   mcp
+    #   nexova-api
+    #   prefect
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
+vine==5.1.0
+    # via
+    #   amqp
+    #   celery
+    #   kombu
 watchfiles==1.3.0
-    # via uvicorn
+    # via
+    #   pydocket
+    #   uvicorn
+wcwidth==0.9.6
+    # via prompt-toolkit
 websockets==16.1.1 ; python_full_version < '3.11'
-    # via uvicorn
+    # via
+    #   langgraph-sdk
+    #   langsmith
+    #   prefect
+    #   uvicorn
 websockets==17.4 ; python_full_version >= '3.11'
-    # via uvicorn
+    # via
+    #   langgraph-sdk
+    #   langsmith
+    #   prefect
+    #   uvicorn
+whenever==0.11.1 ; python_full_version >= '3.11'
+    # via prefect
+xxhash==4.1.0
+    # via
+    #   langgraph
+    #   langsmith
+zstandard==0.25.0 ; python_full_version < '3.11'
+    # via langsmith
+zstandard==0.26.0 ; python_full_version >= '3.11'
+    # via langsmith

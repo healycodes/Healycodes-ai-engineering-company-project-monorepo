@@ -42,6 +42,10 @@ Screenshots: [`docs/screenshots/`](./docs/screenshots/).
 | `/inventory/orders/inbound` | Register an asset entry (a delivery), with its unit cost. Assets are chosen by name, and the form clears with a confirmation | `POST /inventory/orders/inbound` |
 | `/inventory/orders/outbound` | Register an asset exit (an allocation or a consumption). Shows the current stock of the chosen asset, warns if the quantity is higher, and shows the API's message next to the quantity if it is rejected | `GET /inventory/products/{id}`, `POST /inventory/orders/outbound` |
 | `/inventory/orders` | Read-only history of entries and exits, with the email and `user_uuid` of who registered each one | `GET /inventory/orders`, `GET /users` |
+| `/knowledge` | Sales assistant: a question about services, prices, times or objections, or about a ticket or the stock of a product. The answer comes from Nexova's documents, the incident manager or the inventory. The only page with dark mode for now | `POST /agent/query` in [`services/api`](../../services/api/README.md) |
+| `/` (panel) | Proposal requests from clients. New ones appear live, and it connects again by itself without losing any | `GET /rfp/tickets` and `/rfp/tickets/stream` in [`services/api`](../../services/api/README.md) |
+| `/reporting` | Weekly Office & Programme Performance, for the CEO and L&D: Material Cost, Kits Delivered, Shortage Frequency and Cost Variance Frequency of each office, week by week. Says when last week's report is missing | `GET /reporting/weekly-office-program-performance`, `GET /reporting/pipeline-runs/latest` in [`services/api`](../../services/api/README.md) |
+| `/telemetry` | System health, for the engineering team: events per day, error rate, API latency and failed logins. Last 7 days, or the days you choose (UTC) | `GET /telemetry/report` in [`services/api`](../../services/api/README.md) |
 | `/incident-manager` | Incident manager: every incident in one list, newest first, filtered by status, origin and branch. Change status inline (only the allowed moves; reverts with a message if saving fails). Summary panel by status, category, origin and branch, which fails on its own without breaking the list. Loading, error-with-retry and empty states | `GET /api/incidents`, `PATCH /api/incidents/{id}/status`, `GET /api/incidents/summary` |
 | `/incident-manager/new` | Register an incident: all fields required and checked before sending, branch highlighted when the origin is a branch, errors next to each field (from the browser or the API), button disabled while saving, form cleared with a confirmation | `POST /api/incidents` |
 | `/incidents` | Incident analysis for Customer Support: upload the helpdesk CSV (drag and drop or file picker), see totals, invalid records by rule, breakdown by category and status, satisfaction index, and download `results.csv` | `POST /api/incidents/analyze`, `GET /api/incidents/results/export` in [`services/api`](../../services/api/README.md) |
@@ -95,7 +99,7 @@ Login, the profile, `/incidents` and `/suppliers` call the backend. Start it in 
 cd services/api
 uv sync
 cp .env.example .env    # set JWT_SECRET_KEY
-uv run uvicorn main:app --reload --port 8000
+uv run uvicorn main:app --reload --port 8000 --timeout-graceful-shutdown 5
 ```
 
 Then open http://localhost:3001, choose **Register**, and you're in.

@@ -7,11 +7,39 @@
 
 services:
   api:
-    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "5"]
     volumes: !reset
       # Only the TinyDB files, so users and incidents survive a rebuild.
       - api-data:/repo/services/api/data
     restart: always
+
+  # Set OAUTH_ISSUER_URL and OAUTH_TOKEN_URL in .env to a real login provider.
+  mcp:
+    depends_on: !override
+      api:
+        condition: service_healthy
+    restart: always
+
+  # Only for development: this Keycloak runs without HTTPS and forgets everything when it stops.
+  keycloak:
+    profiles: ["development"]
+
+  qdrant:
+    ports: !reset []
+    restart: always
+
+  redis:
+    ports: !reset []
+    restart: always
+
+  worker:
+    volumes: !reset []
+    restart: always
+
+  # Only for development: it shows the tasks to anyone who opens it. Start it with --profile monitoring.
+  flower:
+    volumes: !reset []
+    profiles: ["monitoring"]
 
   ui:
     environment:

@@ -89,6 +89,15 @@ def already_imported(ticket_id: str) -> bool:
         return seed_imports_table().contains(Q.ticket_id == ticket_id)
 
 
+def get_imported_incident(ticket_id: str) -> Incident:
+    """The incident that came from a ticket of the old system ("NXV-000482")."""
+    with lock:
+        row = seed_imports_table().get(Q.ticket_id == ticket_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Ticket {ticket_id} not found.")
+    return get_incident(row["incident_id"])
+
+
 def insert_seed(ticket_id: str, fields: dict) -> int:
     """Insert one transformed CSV row and remember its ticket_id (not stored on the incident)."""
     with lock:

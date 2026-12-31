@@ -2,12 +2,29 @@
 #
 #   ui   website on http://localhost:3000 and backoffice on http://localhost:3001 (next dev, hot reload)
 #   api  FastAPI on http://localhost:8000 (uvicorn --reload)
+#   qdrant   vector database of the knowledge base, on http://localhost:6333/dashboard
+#   mcp      company tools for AI agents (MCP server), on http://localhost:8765/mcp
+#   keycloak login provider of the MCP server, on http://localhost:8080
+#   redis, worker, flower   task queue: broker, Celery worker, and monitoring on http://localhost:5555
 #
 # Every setting comes from .env at the repository root (copy .env.example). Nothing secret lives here.
 # Inside the Docker network the services reach each other by name: the backoffice's server
 # forwards /backend/... to http://api:8000.
 
 name: nexova
+
+# The API image, for the processes that aren't the API. They start from the repository root.
+x-celery: &celery
+  build:
+    context: .
+    dockerfile: services/Dockerfile
+  working_dir: /repo
+  env_file:
+    - path: .env
+      required: true
+  networks:
+    - nexova-net
+  restart: unless-stopped
 
 services:
   api:
@@ -17,12 +34,25 @@ services:
     env_file:
       - path: .env
         required: true
+    environment:
+      <<: &redis-url
+        REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+        QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      # The support agent, as a client of the MCP server.
+      MCP_URL: http://mcp:8765/mcp
+      OAUTH_TOKEN_URL: ${OAUTH_TOKEN_URL:-http://keycloak:8080/realms/nexova/protocol/openid-connect/token}
+      MCP_CLIENT_ID: nexova-support-agent
+      MCP_CLIENT_SECRET: ${SUPPORT_AGENT_CLIENT_SECRET:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       # Source code from your machine, so --reload picks up every save.
       - ./services/api:/repo/services/api
+      - ./services/celery_app.py:/repo/services/celery_app.py:ro
       - ./packages/shared/python:/repo/packages/shared/python
+      - ./data/pipelines:/repo/data/pipelines:ro
+      - ./data/process:/repo/data/process:ro
+      - ./docs/company-knowledge-base:/repo/docs/company-knowledge-base:ro
       - ./scripts:/repo/scripts:ro
     networks:
       - nexova-net
@@ -32,6 +62,112 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+
+  mcp:
+    build: ./mcps/company-tools
+    # Its account in the API first. Running it again changes nothing.
+    command: ["sh", "-c", "python register.py && exec python server.py"]
+    environment:
+      MCP_RESOURCE: ${MCP_RESOURCE:-http://localhost:8765/mcp}
+      OAUTH_ISSUER_URL: ${OAUTH_ISSUER_URL:-http://keycloak:8080/realms/nexova}
+      NEXOVA_API_URL: http://api:8000
+      MCP_API_EMAIL: ${MCP_API_EMAIL:-mcp-server@nexova.dev}
+      MCP_API_PASSWORD: ${MCP_API_PASSWORD:-}
+      MCP_CORS_ORIGINS: ${MCP_CORS_ORIGINS:-}
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8765}:8765"
+    depends_on:
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8765/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Only for development. It has no volume: it reads its clients and permissions from the file every time it is created.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+      # The tokens always name this address, also when a container asks for them as http://keycloak:8080.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # The file of the realm reads these.
+      MCP_RESOURCE: ${MCP_RESOURCE:-http://localhost:8765/mcp}
+      SUPPORT_AGENT_CLIENT_SECRET: ${SUPPORT_AGENT_CLIENT_SECRET:-}
+      MCP_TESTER_CLIENT_SECRET: ${MCP_TESTER_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./mcps/company-tools/keycloak:/opt/keycloak/data/import:ro
+    networks:
+      - nexova-net
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    ports:
+      # Only this machine. Without an API key, anyone who reaches Qdrant can read and change it.
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - nexova-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: when the memory is full, a new message is refused. An old one is never thrown away.
+    # appendonly: the queue survives a restart of Redis.
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports:
+      # Only this machine. Redis has no password, so it must never be open to the internet.
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    <<: *celery
+    command: ["celery", "-A", "services.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment: *redis-url
+    volumes:
+      - ./services:/repo/services:ro
+      - ./data/pipelines:/repo/data/pipelines:ro
+      - ./data/process:/repo/data/process:ro
+      - ./packages/shared/python:/repo/packages/shared/python:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Time to finish what it is doing before Docker stops it. What isn't finished goes back to the queue.
+    stop_grace_period: 1m
+
+  flower:
+    <<: *celery
+    command: ["celery", "-A", "services.celery_app", "flower", "--port=5555"]
+    environment: *redis-url
+    ports:
+      - "127.0.0.1:${FLOWER_PORT:-5555}:5555"
+    volumes:
+      - ./services:/repo/services:ro
+    depends_on:
+      redis:
+        condition: service_healthy
 
   ui:
     build:
@@ -61,6 +197,10 @@ services:
     networks:
       - nexova-net
     restart: unless-stopped
+
+volumes:
+  qdrant-data:
+  redis-data:
 
 networks:
   nexova-net:
